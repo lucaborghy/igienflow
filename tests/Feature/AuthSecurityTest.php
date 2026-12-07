@@ -4,6 +4,8 @@ use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Invitation;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Notification;
 
 /*
  * Accesso, sessioni e inviti (SEC-10…SEC-27). Inviti usati, scaduti, revocati, token salvato
@@ -126,3 +128,31 @@ test('an invitation needs a strong and confirmed password', function (string $pa
     'troppo corta' => ['abc12', 'abc12'],
     'conferma diversa' => ['password-sicura-123', 'password-sicura-124'],
 ]);
+
+test('the password reset page does not reveal whether the email exists', function () {
+    Notification::fake();
+    $user = User::factory()->owner()->create();
+
+    $this->post(route('password.email'), ['email' => $user->email])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', __('passwords.sent'));
+
+    $this->post(route('password.email'), ['email' => 'nessuno@example.com'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', __('passwords.sent'));
+
+    // Anche una seconda richiesta ravvicinata (invio rimandato) dà la stessa risposta.
+    $this->post(route('password.email'), ['email' => $user->email])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', __('passwords.sent'));
+
+    Notification::assertSentToTimes($user, ResetPassword::class, 1);
+});
+
+test('password reset requests are rate limited', function () {
+    foreach (range(1, 6) as $attempt) {
+        $this->post(route('password.email'), ['email' => "prova{$attempt}@example.com"]);
+    }
+
+    $this->post(route('password.email'), ['email' => 'prova7@example.com'])->assertStatus(429);
+});
