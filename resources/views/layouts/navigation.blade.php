@@ -11,7 +11,7 @@
             ['route' => 'teams.index', 'active' => 'teams.*', 'label' => 'Squadre', 'icon' => 'users'],
         ],
         'Anagrafiche' => [
-            ['route' => 'clients.index', 'active' => 'clients.*', 'label' => 'Clienti e sedi', 'icon' => 'building'],
+            ['route' => 'clients.index', 'active' => ['clients.*', 'sites.*', 'contacts.*', 'areas.*'], 'label' => 'Clienti e sedi', 'icon' => 'building', 'can' => ['viewAny', App\Models\Client::class]],
             ['route' => 'contracts.index', 'active' => 'contracts.*', 'label' => 'Contratti', 'icon' => 'document'],
             ['route' => 'activities.index', 'active' => 'activities.*', 'label' => 'Catalogo attività', 'icon' => 'list', 'can' => ['viewAny', App\Models\Activity::class]],
         ],
@@ -44,7 +44,7 @@
             <span class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 {{ $loop->first ? '' : 'pt-4' }}">{{ __($groupLabel) }}</span>
 
             @foreach ($items as $item)
-                <x-sidebar-link :href="route($item['route'])" :active="request()->routeIs($item['active'])" :icon="$item['icon']">
+                <x-sidebar-link :href="route($item['route'])" :active="request()->routeIs(...(array) $item['active'])" :icon="$item['icon']">
                     {{ __($item['label']) }}
                 </x-sidebar-link>
             @endforeach
