@@ -51,3 +51,35 @@ test('guests are redirected to login', function () {
 
     $this->get(route('activities.index'))->assertRedirect(route('login'));
 });
+
+test('the catalog can be filtered by status', function () {
+    $owner = User::factory()->owner()->create();
+    $owner->tenant->execute(function () {
+        Activity::factory()->create(['name' => 'Lavaggio vetrate', 'is_active' => true]);
+        Activity::factory()->create(['name' => 'Ceratura parquet', 'is_active' => false]);
+    });
+
+    $this->actingAs($owner)
+        ->get(route('activities.index', ['stato' => 'attive']))
+        ->assertOk()
+        ->assertSee('Lavaggio vetrate')
+        ->assertDontSee('Ceratura parquet');
+
+    $this->actingAs($owner)
+        ->get(route('activities.index', ['stato' => 'disattivate']))
+        ->assertOk()
+        ->assertSee('Ceratura parquet')
+        ->assertDontSee('Lavaggio vetrate');
+});
+
+test('companies in trial see the remaining trial days', function () {
+    $owner = User::factory()
+        ->for(Tenant::factory()->trial())
+        ->owner()
+        ->create();
+
+    $this->actingAs($owner)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Prova gratuita · 30 giorni rimasti');
+});

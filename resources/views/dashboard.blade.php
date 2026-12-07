@@ -1,17 +1,16 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
-    </x-slot>
+    <x-page-header :title="__('Dashboard')" :description="__('Benvenuto, :name.', ['name' => Auth::user()->name])" />
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900 dark:text-gray-100">
-                    {{ __("You're logged in!") }}
-                </div>
-            </div>
-        </div>
-    </div>
+    <x-card class="max-w-2xl">
+        <p class="text-sm text-slate-600">
+            {{ __('Per iniziare, controlla il catalogo delle attività: lo userai per definire cosa si fa in ogni ambiente dei tuoi clienti.') }}
+        </p>
+
+        @can('viewAny', App\Models\Activity::class)
+            <a href="{{ route('activities.index') }}" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                <x-icon name="list" class="h-4 w-4" />
+                {{ __('Vai al catalogo attività') }}
+            </a>
+        @endcan
+    </x-card>
 </x-app-layout>

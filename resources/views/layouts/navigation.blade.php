@@ -1,112 +1,73 @@
-<nav x-data="{ open: false }" class="bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
-    <!-- Primary Navigation Menu -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-            <div class="flex">
-                <!-- Logo -->
-                <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
-                        <x-application-logo class="block h-9 w-auto fill-current text-gray-800 dark:text-gray-200" />
-                    </a>
-                </div>
+@php
+    /**
+     * Voci della barra laterale. Una voce compare solo se la sua rotta esiste
+     * e, quando è indicato 'can', se l'utente ha il permesso: le sezioni delle
+     * prossime fasi appaiono da sole quando le loro rotte vengono aggiunte.
+     */
+    $groups = [
+        'Operatività' => [
+            ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'grid'],
+            ['route' => 'calendar.index', 'active' => 'calendar.*', 'label' => 'Calendario', 'icon' => 'calendar'],
+            ['route' => 'teams.index', 'active' => 'teams.*', 'label' => 'Squadre', 'icon' => 'users'],
+        ],
+        'Anagrafiche' => [
+            ['route' => 'clients.index', 'active' => 'clients.*', 'label' => 'Clienti e sedi', 'icon' => 'building'],
+            ['route' => 'contracts.index', 'active' => 'contracts.*', 'label' => 'Contratti', 'icon' => 'document'],
+            ['route' => 'activities.index', 'active' => 'activities.*', 'label' => 'Catalogo attività', 'icon' => 'list', 'can' => ['viewAny', App\Models\Activity::class]],
+        ],
+    ];
 
-                <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
+    $visibleGroups = collect($groups)
+        ->map(fn (array $items) => collect($items)->filter(
+            fn (array $item) => Route::has($item['route'])
+                && (! isset($item['can']) || Auth::user()->can(...$item['can']))
+        ))
+        ->filter(fn ($items) => $items->isNotEmpty());
 
-                    @can('viewAny', App\Models\Activity::class)
-                        <x-nav-link :href="route('activities.index')" :active="request()->routeIs('activities.*')">
-                            {{ __('Catalogo attività') }}
-                        </x-nav-link>
-                    @endcan
-                </div>
-            </div>
+    $user = Auth::user();
+    $initials = collect(explode(' ', $user->name))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->implode('');
+@endphp
 
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
-                <x-dropdown align="right" width="48">
-                    <x-slot name="trigger">
-                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none transition ease-in-out duration-150">
-                            <div>{{ Auth::user()->name }}</div>
+<!-- Sfondo scuro dietro la barra laterale su mobile -->
+<div x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false" class="fixed inset-0 z-30 bg-night/50 lg:hidden" style="display: none;" aria-hidden="true"></div>
 
-                            <div class="ms-1">
-                                <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </button>
-                    </x-slot>
+<nav aria-label="{{ __('Navigazione principale') }}"
+     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+     class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col gap-7 overflow-y-auto bg-night px-4 py-7 text-slate-300 transition-transform duration-200 lg:static lg:translate-x-0 lg:min-h-screen">
+    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 px-2.5">
+        <svg class="h-6 w-6 text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>
+        <span class="font-display text-xl font-bold tracking-tight text-white">{{ config('app.name', 'igienflow') }}</span>
+    </a>
 
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('profile.edit')">
-                            {{ __('Profile') }}
-                        </x-dropdown-link>
+    <div class="flex flex-col gap-1">
+        @foreach ($visibleGroups as $groupLabel => $items)
+            <span class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 {{ $loop->first ? '' : 'pt-4' }}">{{ __($groupLabel) }}</span>
 
-                        <!-- Authentication -->
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-
-                            <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
-                                                this.closest('form').submit();">
-                                {{ __('Log Out') }}
-                            </x-dropdown-link>
-                        </form>
-                    </x-slot>
-                </x-dropdown>
-            </div>
-
-            <!-- Hamburger -->
-            <div class="-me-2 flex items-center sm:hidden">
-                <button @click="open = ! open" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 dark:text-gray-500 hover:text-gray-500 dark:hover:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900 focus:outline-none focus:bg-gray-100 dark:focus:bg-gray-900 focus:text-gray-500 dark:focus:text-gray-400 transition duration-150 ease-in-out">
-                    <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                        <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                        <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-        </div>
+            @foreach ($items as $item)
+                <x-sidebar-link :href="route($item['route'])" :active="request()->routeIs($item['active'])" :icon="$item['icon']">
+                    {{ __($item['label']) }}
+                </x-sidebar-link>
+            @endforeach
+        @endforeach
     </div>
 
-    <!-- Responsive Navigation Menu -->
-    <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
-        <div class="pt-2 pb-3 space-y-1">
-            <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                {{ __('Dashboard') }}
-            </x-responsive-nav-link>
+    <div x-data="{ menuOpen: false }" class="relative mt-auto border-t border-night-800 pt-4">
+        <button type="button" @click="menuOpen = ! menuOpen" :aria-expanded="menuOpen.toString()" aria-haspopup="true"
+                class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-night-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-400 text-sm font-bold text-night">{{ $initials }}</span>
+            <span class="flex min-w-0 flex-col">
+                <span class="truncate text-sm font-semibold text-white">{{ $user->tenant?->name ?? $user->name }}</span>
+                <span class="truncate text-xs text-slate-400">{{ $user->name }} · {{ $user->role?->label() }}</span>
+            </span>
+        </button>
 
-            @can('viewAny', App\Models\Activity::class)
-                <x-responsive-nav-link :href="route('activities.index')" :active="request()->routeIs('activities.*')">
-                    {{ __('Catalogo attività') }}
-                </x-responsive-nav-link>
-            @endcan
-        </div>
-
-        <!-- Responsive Settings Options -->
-        <div class="pt-4 pb-1 border-t border-gray-200 dark:border-gray-600">
-            <div class="px-4">
-                <div class="font-medium text-base text-gray-800 dark:text-gray-200">{{ Auth::user()->name }}</div>
-                <div class="font-medium text-sm text-gray-500">{{ Auth::user()->email }}</div>
-            </div>
-
-            <div class="mt-3 space-y-1">
-                <x-responsive-nav-link :href="route('profile.edit')">
-                    {{ __('Profile') }}
-                </x-responsive-nav-link>
-
-                <!-- Authentication -->
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
-                                        this.closest('form').submit();">
-                        {{ __('Log Out') }}
-                    </x-responsive-nav-link>
-                </form>
-            </div>
+        <div x-show="menuOpen" @click.outside="menuOpen = false" x-transition style="display: none;"
+             class="absolute bottom-full left-0 right-0 mb-2 rounded-xl bg-white py-1.5 text-sm text-night shadow-lg ring-1 ring-black/5">
+            <a href="{{ route('profile.edit') }}" class="block px-4 py-2.5 hover:bg-canvas">{{ __('Il mio profilo') }}</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="block w-full px-4 py-2.5 text-left hover:bg-canvas">{{ __('Esci') }}</button>
+            </form>
         </div>
     </div>
 </nav>

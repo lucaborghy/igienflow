@@ -12,14 +12,26 @@ use Illuminate\View\View;
 class ActivityController extends Controller
 {
     /**
-     * Elenco del catalogo attività dell'impresa corrente.
+     * Elenco del catalogo attività dell'impresa corrente, filtrabile per stato (?stato=attive|disattivate).
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', Activity::class);
 
+        $status = in_array($request->query('stato'), ['attive', 'disattivate'], true) ? $request->query('stato') : 'tutte';
+
+        $total = Activity::count();
+        $active = Activity::where('is_active', true)->count();
+
         return view('activities.index', [
-            'activities' => Activity::orderByDesc('is_active')->orderBy('name')->get(),
+            'activities' => Activity::query()
+                ->when($status === 'attive', fn ($query) => $query->where('is_active', true))
+                ->when($status === 'disattivate', fn ($query) => $query->where('is_active', false))
+                ->orderByDesc('is_active')
+                ->orderBy('name')
+                ->get(),
+            'status' => $status,
+            'counts' => ['tutte' => $total, 'attive' => $active, 'disattivate' => $total - $active],
         ]);
     }
 
@@ -36,7 +48,7 @@ class ActivityController extends Controller
 
         Activity::create($this->validated($request));
 
-        return redirect()->route('activities.index')->with('status', __('Attività creata.'));
+        return redirect()->route('activities.index')->with('success', __('Attività creata.'));
     }
 
     public function edit(Activity $activity): View
@@ -52,7 +64,7 @@ class ActivityController extends Controller
 
         $activity->update($this->validated($request, $activity));
 
-        return redirect()->route('activities.index')->with('status', __('Attività aggiornata.'));
+        return redirect()->route('activities.index')->with('success', __('Attività aggiornata.'));
     }
 
     /**

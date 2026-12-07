@@ -44,6 +44,18 @@ class Tenant extends BaseTenant
         return $this->status === 'read_only';
     }
 
+    /**
+     * Giorni di prova rimasti, o null se l'impresa non è in prova.
+     */
+    public function trialDaysLeft(): ?int
+    {
+        if ($this->status !== 'trial' || $this->trial_ends_at === null) {
+            return null;
+        }
+
+        return max(0, (int) ceil(now()->diffInDays($this->trial_ends_at, false)));
+    }
+
     /** Sedi con almeno un contratto attivo: la base del prezzo dell'abbonamento. */
     public function activeSitesCount(): int
     {

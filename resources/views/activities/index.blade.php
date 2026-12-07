@@ -1,72 +1,84 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-                {{ __('Catalogo attività') }}
-            </h2>
+@php
+    $units = ['sqm' => __('mq'), 'piece' => __('pezzo'), 'hour' => __('ora')];
+    $tabs = ['tutte' => __('Tutte'), 'attive' => __('Attive'), 'disattivate' => __('Disattivate')];
+@endphp
 
-            @can('create', App\Models\Activity::class)
-                <a href="{{ route('activities.create') }}"
-                   class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700 dark:hover:bg-white">
+<x-app-layout>
+    <x-page-header :title="__('Catalogo attività')"
+                   :description="__(':count attività · usate nei contratti per dire cosa si fa in ogni ambiente', ['count' => $counts['tutte']])">
+        @can('create', App\Models\Activity::class)
+            <x-slot name="actions">
+                <a href="{{ route('activities.create') }}" class="inline-flex h-11 items-center gap-2 rounded-xl bg-accent-400 px-5 text-sm font-semibold text-night transition hover:bg-accent-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2">
+                    <x-icon name="plus" class="h-4 w-4" />
                     {{ __('Nuova attività') }}
                 </a>
-            @endcan
-        </div>
-    </x-slot>
+            </x-slot>
+        @endcan
+    </x-page-header>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            @if (session('status'))
-                <div class="mb-4 text-sm font-medium text-green-600 dark:text-green-400">
-                    {{ session('status') }}
-                </div>
-            @endif
+    <nav aria-label="{{ __('Filtra per stato') }}" class="mb-4 flex gap-6 border-b border-slate-200">
+        @foreach ($tabs as $key => $label)
+            <a href="{{ route('activities.index', $key === 'tutte' ? [] : ['stato' => $key]) }}"
+               @if ($status === $key) aria-current="page" @endif
+               class="-mb-px border-b-2 pb-3 text-sm {{ $status === $key ? 'border-night font-semibold text-night' : 'border-transparent font-medium text-slate-500 hover:text-night' }}">
+                {{ $label }} <span class="{{ $status === $key ? 'text-slate-500' : '' }} font-medium">{{ $counts[$key] }}</span>
+            </a>
+        @endforeach
+    </nav>
 
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
-                    <thead class="bg-gray-50 dark:bg-gray-900/40 text-left text-gray-600 dark:text-gray-400">
-                        <tr>
-                            <th class="px-6 py-3 font-medium">{{ __('Attività') }}</th>
-                            <th class="px-6 py-3 font-medium">{{ __('Unità') }}</th>
-                            <th class="px-6 py-3 font-medium">{{ __('Minuti per unità') }}</th>
-                            <th class="px-6 py-3 font-medium">{{ __('Stato') }}</th>
-                            <th class="px-6 py-3"></th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 dark:divide-gray-700 text-gray-900 dark:text-gray-100">
-                        @forelse ($activities as $activity)
-                            <tr>
-                                <td class="px-6 py-3">
-                                    <div class="font-medium">{{ $activity->name }}</div>
-                                    @if ($activity->description)
-                                        <div class="text-gray-500 dark:text-gray-400">{{ $activity->description }}</div>
-                                    @endif
-                                </td>
-                                <td class="px-6 py-3">
-                                    {{ ['sqm' => __('mq'), 'piece' => __('pezzo'), 'hour' => __('ora')][$activity->unit] ?? '–' }}
-                                </td>
-                                <td class="px-6 py-3">{{ $activity->standard_minutes_per_unit ?? '–' }}</td>
-                                <td class="px-6 py-3">
-                                    {{ $activity->is_active ? __('Attiva') : __('Disattivata') }}
-                                </td>
-                                <td class="px-6 py-3 text-right">
-                                    @can('update', $activity)
-                                        <a href="{{ route('activities.edit', $activity) }}" class="underline text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100">
-                                            {{ __('Modifica') }}
-                                        </a>
-                                    @endcan
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="px-6 py-6 text-center text-gray-500 dark:text-gray-400">
-                                    {{ __('Nessuna attività nel catalogo.') }}
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] border-separate border-spacing-y-2 text-sm">
+            <thead>
+                <tr class="text-left text-xs text-slate-500">
+                    <th class="px-5 font-medium">{{ __('Attività') }}</th>
+                    <th class="px-5 font-medium">{{ __('Unità') }}</th>
+                    <th class="px-5 font-medium">{{ __('Min / unità') }}</th>
+                    <th class="px-5 font-medium">{{ __('Stato') }}</th>
+                    <th class="px-5"><span class="sr-only">{{ __('Azioni') }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($activities as $activity)
+                    <tr class="bg-white">
+                        <td class="rounded-l-[10px] px-5 py-3.5">
+                            <div class="font-semibold">{{ $activity->name }}</div>
+                            @if ($activity->description)
+                                <div class="mt-0.5 text-slate-500">{{ $activity->description }}</div>
+                            @endif
+                        </td>
+                        <td class="px-5 py-3.5">
+                            @if ($activity->unit)
+                                <x-badge>{{ $units[$activity->unit] ?? $activity->unit }}</x-badge>
+                            @else
+                                <span class="text-slate-400">—</span>
+                            @endif
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ $activity->standard_minutes_per_unit ?? '—' }}</td>
+                        <td class="px-5 py-3.5">
+                            @if ($activity->is_active)
+                                <x-badge variant="success" dot>{{ __('Attiva') }}</x-badge>
+                            @else
+                                <x-badge dot>{{ __('Disattivata') }}</x-badge>
+                            @endif
+                        </td>
+                        <td class="rounded-r-[10px] px-5 py-3.5 text-right">
+                            @can('update', $activity)
+                                <a href="{{ route('activities.edit', $activity) }}"
+                                   aria-label="{{ __('Modifica :name', ['name' => $activity->name]) }}"
+                                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-canvas hover:text-night focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
+                                    <x-icon name="pencil" class="h-4 w-4" />
+                                </a>
+                            @endcan
+                        </td>
+                    </tr>
+                @empty
+                    <tr class="bg-white">
+                        <td colspan="5" class="rounded-[10px] px-5 py-10 text-center text-slate-500">
+                            {{ $status === 'tutte' ? __('Nessuna attività nel catalogo.') : __('Nessuna attività in questo stato.') }}
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 </x-app-layout>
