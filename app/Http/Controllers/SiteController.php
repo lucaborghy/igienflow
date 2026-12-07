@@ -32,7 +32,7 @@ class SiteController extends Controller
     {
         Gate::authorize('view', $site);
 
-        $site->load(['client', 'areas']);
+        $site->load(['client', 'areas', 'contracts']);
 
         return view('sites.show', [
             'site' => $site,

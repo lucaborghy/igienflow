@@ -34,6 +34,11 @@ class Site extends Model
         return $this->hasMany(Area::class)->orderBy('sort_order')->orderBy('name');
     }
 
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class)->orderByDesc('starts_on');
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

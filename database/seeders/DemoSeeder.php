@@ -4,9 +4,14 @@ namespace Database\Seeders;
 
 use App\Enums\AreaType;
 use App\Enums\ClientType;
+use App\Enums\ContractStatus;
 use App\Enums\Role;
+use App\Enums\TaskFrequency;
+use App\Models\Activity;
 use App\Models\Client;
+use App\Models\Contract;
 use App\Models\Employee;
+use App\Models\Site;
 use App\Models\Team;
 use App\Models\Tenant;
 use App\Models\User;
@@ -15,7 +20,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Impresa demo per lo sviluppo: titolare, capo squadra, operatore, dipendenti e squadre,
- * alcuni clienti con sedi e ambienti.
+ * alcuni clienti con sedi e ambienti, un contratto attivo per ogni sede.
  * Accessi (password: vedi più sotto in questo file): demo@igienflow.test, caposquadra@igienflow.test, operatore@igienflow.test.
  *
  * Non usa WithoutModelEvents: BelongsToTenant e gli ULID si basano sugli eventi dei modelli.
@@ -83,6 +88,8 @@ class DemoSeeder extends Seeder
                 ],
             );
         });
+
+        $tenant->execute(fn () => $this->createContracts());
 
         $this->command?->info('Impresa demo creata: accedi con demo@igienflow.test');
     }
@@ -158,5 +165,68 @@ class DemoSeeder extends Seeder
                 'sort_order' => $index,
             ]);
         }
+    }
+
+    /**
+     * Un contratto attivo per sede: visite serali lun-mer-ven con la Squadra Sera,
+     * attività per ambiente scelte in base al tipo di ambiente.
+     */
+    private function createContracts(): void
+    {
+        $activities = Activity::pluck('id', 'name');
+        $team = Team::where('name', 'Squadra Sera')->first();
+
+        $byType = [
+            'office' => [['Spolveratura superfici', TaskFrequency::EveryVisit, 30], ['Aspirazione pavimenti e moquette', TaskFrequency::EveryVisit, 25], ['Svuotamento cestini', TaskFrequency::EveryVisit, 10], ['Pulizia vetri', TaskFrequency::Monthly, 40]],
+            'bathroom' => [['Sanificazione bagni', TaskFrequency::EveryVisit, 20]],
+            'kitchen' => [['Pulizia cucina e area break', TaskFrequency::EveryVisit, 15]],
+            'stairs' => [['Pulizia scale', TaskFrequency::Weekly, 40], ['Lavaggio pavimenti', TaskFrequency::Weekly, 30]],
+            'outdoor' => [['Lavaggio pavimenti', TaskFrequency::Monthly, 60]],
+            'other' => [['Lavaggio pavimenti', TaskFrequency::EveryVisit, 45]],
+        ];
+
+        $fees = [450, 380, 620];
+
+        Site::with('areas')->orderBy('name')->get()->each(function (Site $site, int $index) use ($activities, $team, $byType, $fees) {
+            $contract = $site->contracts()->create([
+                'number' => Contract::nextNumber(),
+                'billing_mode' => 'mixed',
+                'monthly_fee' => $fees[$index % count($fees)],
+                'hourly_rate' => 18,
+                'starts_on' => now()->startOfMonth(),
+                'auto_renew' => true,
+                'notice_days' => 60,
+                'holiday_policy' => 'postpone',
+            ]);
+
+            $rule = $contract->visitRules()->make([
+                'name' => 'Pulizia ordinaria',
+                'rrule' => 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR',
+                'starts_on' => $contract->starts_on,
+                'start_time' => $site->access_from ?? '18:30',
+                'duration_minutes' => 150,
+                'is_active' => true,
+            ]);
+            $rule->forceFill(['default_team_id' => $team?->id])->save();
+
+            $order = 0;
+            foreach ($site->areas as $area) {
+                foreach ($byType[$area->type?->value ?? 'other'] ?? [] as [$activityName, $frequency, $minutes]) {
+                    if (! isset($activities[$activityName])) {
+                        continue;
+                    }
+
+                    $contract->tasks()->create([
+                        'area_id' => $area->id,
+                        'activity_id' => $activities[$activityName],
+                        'frequency' => $frequency,
+                        'estimated_minutes' => $minutes,
+                        'sort_order' => $order++,
+                    ]);
+                }
+            }
+
+            $contract->forceFill(['status' => ContractStatus::Active, 'activated_at' => now()])->save();
+        });
     }
 }

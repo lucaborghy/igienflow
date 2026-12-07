@@ -114,8 +114,36 @@
             @endif
         </section>
 
-        {{-- Accesso --}}
-        <aside aria-labelledby="accesso-title">
+        {{-- Contratti e accesso --}}
+        <aside class="flex flex-col gap-6">
+            <section aria-labelledby="contratti-title">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                    <h2 id="contratti-title" class="font-display text-lg font-semibold">{{ __('Contratti') }}</h2>
+                    @if ($site->isActive() && Auth::user()->can('create', App\Models\Contract::class))
+                        <a href="{{ route('contracts.create', ['site' => $site->id]) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                            <x-icon name="plus" class="h-4 w-4" />
+                            {{ __('Nuovo') }}
+                        </a>
+                    @endif
+                </div>
+                <x-card class="p-0">
+                    <ul class="divide-y divide-slate-100">
+                        @forelse ($site->contracts as $contract)
+                            <li class="flex items-center justify-between gap-3 px-5 py-3.5 text-sm">
+                                <div>
+                                    <a href="{{ route('contracts.show', $contract) }}" class="font-semibold text-night hover:text-emerald-700 hover:underline">{{ $contract->number }}</a>
+                                    <div class="mt-0.5 text-slate-500">{{ $contract->priceSummary() }}</div>
+                                </div>
+                                <x-badge :variant="$contract->status->badge()" dot>{{ $contract->status->label() }}</x-badge>
+                            </li>
+                        @empty
+                            <li class="px-5 py-5 text-center text-sm text-slate-500">{{ __('Nessun contratto per questa sede.') }}</li>
+                        @endforelse
+                    </ul>
+                </x-card>
+            </section>
+
+        <section aria-labelledby="accesso-title">
             <h2 id="accesso-title" class="mb-2 font-display text-lg font-semibold">{{ __('Accesso alla sede') }}</h2>
             <x-card>
                 <dl class="flex flex-col gap-4 text-sm">
@@ -137,6 +165,7 @@
                     </div>
                 </dl>
             </x-card>
+        </section>
         </aside>
     </div>
 </x-app-layout>

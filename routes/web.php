@@ -5,6 +5,9 @@ use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ContractController;
+use App\Http\Controllers\ContractStatusController;
+use App\Http\Controllers\ContractTaskController;
 use App\Http\Controllers\EmployeeAccessController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeInvitationController;
@@ -12,6 +15,7 @@ use App\Http\Controllers\EmployeeUnavailabilityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\VisitRuleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -41,6 +45,15 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::delete('employees/{employee}/invitation', [EmployeeInvitationController::class, 'destroy'])->name('employees.invitation.destroy');
     Route::put('employees/{employee}/access', [EmployeeAccessController::class, 'update'])->name('employees.access.update');
     Route::resource('teams', TeamController::class)->except(['show', 'destroy']);
+
+    // Contratti: condizioni, stato, regole di visita (quando si va) e attività per ambiente (cosa si fa).
+    Route::resource('contracts', ContractController::class);
+    Route::put('contracts/{contract}/status', ContractStatusController::class)->name('contracts.status.update');
+    Route::resource('contracts.visit-rules', VisitRuleController::class)
+        ->only(['create', 'store', 'edit', 'update', 'destroy'])
+        ->parameters(['visit-rules' => 'visitRule'])
+        ->shallow();
+    Route::resource('contracts.tasks', ContractTaskController::class)->only(['store', 'edit', 'update', 'destroy'])->shallow();
 });
 
 // Pagina pubblica dell'invito: il dipendente sceglie la password e crea il suo account.
