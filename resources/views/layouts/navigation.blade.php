@@ -8,11 +8,12 @@
         'Operatività' => [
             ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'grid'],
             ['route' => 'calendar.index', 'active' => 'calendar.*', 'label' => 'Calendario', 'icon' => 'calendar'],
-            ['route' => 'teams.index', 'active' => 'teams.*', 'label' => 'Squadre', 'icon' => 'users'],
+            ['route' => 'teams.index', 'active' => 'teams.*', 'label' => 'Squadre', 'icon' => 'users', 'can' => ['viewAny', App\Models\Team::class]],
         ],
         'Anagrafiche' => [
             ['route' => 'clients.index', 'active' => ['clients.*', 'sites.*', 'contacts.*', 'areas.*'], 'label' => 'Clienti e sedi', 'icon' => 'building', 'can' => ['viewAny', App\Models\Client::class]],
             ['route' => 'contracts.index', 'active' => 'contracts.*', 'label' => 'Contratti', 'icon' => 'document'],
+            ['route' => 'employees.index', 'active' => ['employees.*'], 'label' => 'Dipendenti', 'icon' => 'user', 'can' => ['viewAny', App\Models\Employee::class]],
             ['route' => 'activities.index', 'active' => 'activities.*', 'label' => 'Catalogo attività', 'icon' => 'list', 'can' => ['viewAny', App\Models\Activity::class]],
         ],
     ];

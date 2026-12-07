@@ -6,14 +6,17 @@ use App\Enums\AreaType;
 use App\Enums\ClientType;
 use App\Enums\Role;
 use App\Models\Client;
+use App\Models\Employee;
+use App\Models\Team;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\RegisterTenant;
 use Illuminate\Database\Seeder;
 
 /**
- * Impresa demo per lo sviluppo: titolare, capo squadra, operatore e alcuni clienti con sedi e ambienti.
- * Accessi (password "password"): demo@igienflow.test, caposquadra@igienflow.test, operatore@igienflow.test.
+ * Impresa demo per lo sviluppo: titolare, capo squadra, operatore, dipendenti e squadre,
+ * alcuni clienti con sedi e ambienti.
+ * Accessi (password: vedi più sotto in questo file): demo@igienflow.test, caposquadra@igienflow.test, operatore@igienflow.test.
  *
  * Non usa WithoutModelEvents: BelongsToTenant e gli ULID si basano sugli eventi dei modelli.
  */
@@ -39,8 +42,10 @@ class DemoSeeder extends Seeder
         /** @var Tenant $tenant */
         $tenant = $owner->tenant;
 
-        $this->createUser($tenant, 'Capo Squadra Demo', 'caposquadra@igienflow.test', Role::TeamLeader);
-        $this->createUser($tenant, 'Operatore Demo', 'operatore@igienflow.test', Role::Operator);
+        $teamLeader = $this->createUser($tenant, 'Capo Squadra Demo', 'caposquadra@igienflow.test', Role::TeamLeader);
+        $operator = $this->createUser($tenant, 'Operatore Demo', 'operatore@igienflow.test', Role::Operator);
+
+        $tenant->execute(fn () => $this->createEmployeesAndTeams($teamLeader, $operator));
 
         $tenant->execute(function () {
             $this->createClient(
@@ -79,10 +84,10 @@ class DemoSeeder extends Seeder
             );
         });
 
-        $this->command?->info('Impresa demo creata: demo@igienflow.test / password');
+        $this->command?->info('Impresa demo creata: accedi con demo@igienflow.test');
     }
 
-    private function createUser(Tenant $tenant, string $name, string $email, Role $role): void
+    private function createUser(Tenant $tenant, string $name, string $email, Role $role): User
     {
         $user = new User(['name' => $name, 'email' => $email, 'password' => 'password-rimossa']);
         $user->forceFill([
@@ -91,6 +96,44 @@ class DemoSeeder extends Seeder
             'is_active' => true,
             'email_verified_at' => now(),
         ])->save();
+
+        return $user;
+    }
+
+    /**
+     * Sei dipendenti (due collegati agli account demo) divisi in due squadre.
+     */
+    private function createEmployeesAndTeams(User $teamLeader, User $operator): void
+    {
+        $employee = function (string $firstName, string $lastName, int $hours, ?User $user = null): Employee {
+            $employee = Employee::create([
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'email' => $user?->email,
+                'weekly_hours' => $hours,
+                'hired_on' => now()->subYears(2)->startOfMonth(),
+                'is_active' => true,
+            ]);
+
+            if ($user) {
+                $employee->forceFill(['user_id' => $user->getKey()])->save();
+            }
+
+            return $employee;
+        };
+
+        $capo = $employee('Capo Squadra', 'Demo', 40, $teamLeader);
+        $operatore = $employee('Operatore', 'Demo', 30, $operator);
+        $sara = $employee('Sara', 'Lombardo', 25);
+        $giuseppe = $employee('Giuseppe', 'Costa', 30);
+        $elena = $employee('Elena', 'Greco', 20);
+        $antonio = $employee('Antonio', 'Bruno', 38);
+
+        Team::create(['name' => 'Squadra Sera', 'color' => Team::COLORS[0], 'is_active' => true])
+            ->syncMembers([$capo->id, $operatore->id, $sara->id], $capo->id);
+
+        Team::create(['name' => 'Squadra Mattina', 'color' => Team::COLORS[1], 'is_active' => true])
+            ->syncMembers([$giuseppe->id, $elena->id, $antonio->id], $antonio->id);
     }
 
     /**

@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\EmployeeAccessController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeInvitationController;
+use App\Http\Controllers\EmployeeUnavailabilityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
+use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,6 +32,21 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::resource('clients.contacts', ClientContactController::class)->only(['store', 'edit', 'update', 'destroy'])->shallow();
     Route::resource('clients.sites', SiteController::class)->only(['create', 'store', 'show', 'edit', 'update'])->shallow();
     Route::resource('sites.areas', AreaController::class)->only(['store', 'edit', 'update', 'destroy'])->shallow();
+
+    // Dipendenti, indisponibilità, inviti e accessi; squadre.
+    Route::resource('employees', EmployeeController::class)->except(['destroy']);
+    Route::post('employees/{employee}/unavailabilities', [EmployeeUnavailabilityController::class, 'store'])->name('employees.unavailabilities.store');
+    Route::delete('unavailabilities/{unavailability}', [EmployeeUnavailabilityController::class, 'destroy'])->name('unavailabilities.destroy');
+    Route::post('employees/{employee}/invitation', [EmployeeInvitationController::class, 'store'])->name('employees.invitation.store');
+    Route::delete('employees/{employee}/invitation', [EmployeeInvitationController::class, 'destroy'])->name('employees.invitation.destroy');
+    Route::put('employees/{employee}/access', [EmployeeAccessController::class, 'update'])->name('employees.access.update');
+    Route::resource('teams', TeamController::class)->except(['show', 'destroy']);
+});
+
+// Pagina pubblica dell'invito: il dipendente sceglie la password e crea il suo account.
+Route::middleware(['guest', 'throttle:20,1'])->group(function () {
+    Route::get('invito/{token}', [AcceptInvitationController::class, 'show'])->name('invitations.accept');
+    Route::post('invito/{token}', [AcceptInvitationController::class, 'store'])->name('invitations.accept.store');
 });
 
 require __DIR__.'/auth.php';
