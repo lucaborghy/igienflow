@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Tenancy\BelongsToTenant;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Regola di visita: quando si va nella sede. La ricorrenza è salvata come RRULE (RFC 5545),
@@ -37,6 +39,11 @@ class VisitRule extends Model
     public function contract(): BelongsTo
     {
         return $this->belongsTo(Contract::class);
+    }
+
+    public function interventions(): HasMany
+    {
+        return $this->hasMany(Intervention::class);
     }
 
     public function defaultTeam(): BelongsTo
@@ -106,6 +113,67 @@ class VisitRule extends Model
             'time' => substr((string) $this->start_time, 0, 5),
             'duration' => self::formatDuration($this->duration_minutes),
         ]);
+    }
+
+    /**
+     * Date delle visite tra due giorni inclusi, entro la validità della regola.
+     * Gestisce solo le due forme guidate (settimanale con intervallo, mensile per giorno del mese).
+     *
+     * @return list<CarbonImmutable>
+     */
+    public function occurrencesBetween(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $ruleStart = CarbonImmutable::parse($this->starts_on)->startOfDay();
+        $from = $from->startOfDay()->max($ruleStart);
+        $to = $to->startOfDay();
+
+        if ($this->ends_on !== null) {
+            $to = $to->min(CarbonImmutable::parse($this->ends_on)->startOfDay());
+        }
+
+        if ($from->greaterThan($to)) {
+            return [];
+        }
+
+        $recurrence = $this->recurrence();
+        $dates = [];
+
+        if ($recurrence['frequency'] === 'monthly') {
+            for ($month = $from->startOfMonth(); $month->lessThanOrEqualTo($to); $month = $month->addMonthNoOverflow()) {
+                $date = $recurrence['month_day'] === -1
+                    ? $month->endOfMonth()->startOfDay()
+                    : $month->setDay(min((int) $recurrence['month_day'], $month->daysInMonth));
+
+                if ($date->betweenIncluded($from, $to)) {
+                    $dates[] = $date;
+                }
+            }
+
+            return $dates;
+        }
+
+        // Settimanale: le settimane valide si contano dalla settimana in cui inizia la regola.
+        $offsets = ['MO' => 0, 'TU' => 1, 'WE' => 2, 'TH' => 3, 'FR' => 4, 'SA' => 5, 'SU' => 6];
+        $anchor = $ruleStart->startOfWeek(CarbonImmutable::MONDAY);
+        $interval = max(1, (int) $recurrence['interval']);
+
+        for ($week = $from->startOfWeek(CarbonImmutable::MONDAY); $week->lessThanOrEqualTo($to); $week = $week->addWeek()) {
+            if (intdiv((int) round($anchor->diffInDays($week)), 7) % $interval !== 0) {
+                continue;
+            }
+
+            foreach ($recurrence['days'] as $day) {
+                $date = $week->addDays($offsets[$day] ?? 0);
+
+                if ($date->betweenIncluded($from, $to)) {
+                    $dates[] = $date;
+                }
+            }
+        }
+
+        usort($dates, fn (CarbonImmutable $a, CarbonImmutable $b) => $a <=> $b);
+
+        return $dates;
     }
 
     public static function formatDuration(int $minutes): string

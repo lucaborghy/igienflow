@@ -42,6 +42,8 @@ class VisitRuleController extends Controller
             $rule->syncEmployees($request->input('employees', []));
         });
 
+        $contract->regenerateInterventions();
+
         return redirect()->route('contracts.show', $contract)->with('success', __('Regola di visita aggiunta.'));
     }
 
@@ -66,6 +68,8 @@ class VisitRuleController extends Controller
             $visitRule->syncEmployees($request->input('employees', []));
         });
 
+        $visitRule->contract->regenerateInterventions();
+
         return redirect()->route('contracts.show', $visitRule->contract)->with('success', __('Regola di visita aggiornata.'));
     }
 
@@ -75,11 +79,23 @@ class VisitRuleController extends Controller
 
         Gate::authorize('update', $contract);
 
+        // Prima si tolgono gli interventi futuri non bloccati generati da questa regola.
+        $visitRule->forceFill(['is_active' => false])->save();
+        $contract->regenerateInterventions();
+
+        // Se restano interventi (passati o modificati a mano) la regola resta nello storico, disattivata.
+        if ($visitRule->interventions()->exists()) {
+            return redirect()->route('contracts.show', $contract)
+                ->with('warning', __('La regola ha già interventi passati o modificati a mano: è stata disattivata invece che eliminata.'));
+        }
+
         // Le attività legate a questa regola tornano valide per tutte le visite.
         DB::transaction(function () use ($visitRule) {
             $visitRule->contract->tasks()->where('visit_rule_id', $visitRule->getKey())->update(['visit_rule_id' => null]);
             $visitRule->delete();
         });
+
+        $contract->regenerateInterventions();
 
         return redirect()->route('contracts.show', $contract)->with('success', __('Regola di visita eliminata.'));
     }

@@ -7,7 +7,7 @@
     $groups = [
         'Operatività' => [
             ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'grid'],
-            ['route' => 'calendar.index', 'active' => 'calendar.*', 'label' => 'Calendario', 'icon' => 'calendar'],
+            ['route' => 'calendar.index', 'active' => ['calendar.*', 'interventions.*'], 'label' => 'Calendario', 'icon' => 'calendar', 'can' => ['viewAny', App\Models\Intervention::class]],
             ['route' => 'teams.index', 'active' => 'teams.*', 'label' => 'Squadre', 'icon' => 'users', 'can' => ['viewAny', App\Models\Team::class]],
         ],
         'Anagrafiche' => [

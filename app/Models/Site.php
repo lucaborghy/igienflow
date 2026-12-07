@@ -34,6 +34,11 @@ class Site extends Model
         return $this->hasMany(Area::class)->orderBy('sort_order')->orderBy('name');
     }
 
+    public function closures(): HasMany
+    {
+        return $this->hasMany(SiteClosure::class)->orderBy('starts_on');
+    }
+
     public function contracts(): HasMany
     {
         return $this->hasMany(Contract::class)->orderByDesc('starts_on');

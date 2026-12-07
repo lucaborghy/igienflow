@@ -20,7 +20,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Impresa demo per lo sviluppo: titolare, capo squadra, operatore, dipendenti e squadre,
- * alcuni clienti con sedi e ambienti, un contratto attivo per ogni sede.
+ * alcuni clienti con sedi e ambienti, un contratto attivo per ogni sede con i suoi interventi in calendario.
  * Accessi (password: vedi più sotto in questo file): demo@igienflow.test, caposquadra@igienflow.test, operatore@igienflow.test.
  *
  * Non usa WithoutModelEvents: BelongsToTenant e gli ULID si basano sugli eventi dei modelli.
@@ -227,6 +227,7 @@ class DemoSeeder extends Seeder
             }
 
             $contract->forceFill(['status' => ContractStatus::Active, 'activated_at' => now()])->save();
+            $contract->regenerateInterventions();
         });
     }
 }

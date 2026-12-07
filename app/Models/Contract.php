@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\BillingMode;
 use App\Enums\ContractStatus;
 use App\Enums\HolidayPolicy;
+use App\Jobs\GenerateContractInterventions;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -67,6 +68,19 @@ class Contract extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(ContractTask::class)->orderBy('sort_order');
+    }
+
+    public function interventions(): HasMany
+    {
+        return $this->hasMany(Intervention::class)->orderBy('planned_start');
+    }
+
+    /**
+     * Rigenera subito gli interventi futuri (o li rimuove se il contratto non è attivo).
+     */
+    public function regenerateInterventions(): void
+    {
+        GenerateContractInterventions::dispatchSync($this->getKey());
     }
 
     public function isEditable(): bool

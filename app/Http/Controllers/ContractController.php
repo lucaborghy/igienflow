@@ -95,6 +95,11 @@ class ContractController extends Controller
             'activities' => Activity::where('is_active', true)->orderBy('name')->get(),
             'frequencies' => TaskFrequency::cases(),
             'tasksByArea' => $contract->tasks->groupBy(fn ($task) => $task->area_id ?? 'site'),
+            'upcoming' => $contract->interventions()
+                ->where('planned_start', '>=', now()->startOfDay())
+                ->with('team')
+                ->limit(6)
+                ->get(),
         ]);
     }
 
@@ -112,6 +117,7 @@ class ContractController extends Controller
         Gate::authorize('update', $contract);
 
         $contract->update($request->contractData());
+        $contract->regenerateInterventions();
 
         return redirect()->route('contracts.show', $contract)->with('success', __('Contratto aggiornato.'));
     }

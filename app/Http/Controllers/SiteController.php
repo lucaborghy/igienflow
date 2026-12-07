@@ -54,6 +54,9 @@ class SiteController extends Controller
 
         $site->update($request->siteData());
 
+        // Patrono e stato della sede incidono sul calendario dei contratti attivi.
+        $site->contracts()->where('status', 'active')->get()->each->regenerateInterventions();
+
         return redirect()->route('sites.show', $site)->with('success', __('Sede aggiornata.'));
     }
 }

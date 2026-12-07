@@ -187,8 +187,46 @@
             </section>
         </div>
 
-        {{-- Condizioni --}}
-        <aside aria-labelledby="condizioni-title">
+        {{-- Prossimi interventi e condizioni --}}
+        <aside class="flex flex-col gap-6">
+            <section aria-labelledby="prossimi-title">
+                <div class="mb-2 flex items-center justify-between gap-3">
+                    <h2 id="prossimi-title" class="font-display text-lg font-semibold">{{ __('Prossimi interventi') }}</h2>
+                    @if ($upcoming->isNotEmpty())
+                        <a href="{{ route('calendar.index', ['settimana' => $upcoming->first()->planned_start->toDateString(), 'vista' => 'sedi']) }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">{{ __('Calendario') }}</a>
+                    @endif
+                </div>
+                <x-card class="p-0">
+                    <ul class="divide-y divide-slate-100">
+                        @forelse ($upcoming as $intervention)
+                            <li>
+                                <a href="{{ route('interventions.show', $intervention) }}" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-canvas">
+                                    <span>
+                                        <span class="font-semibold">{{ $intervention->planned_start->format('d/m') }}</span>
+                                        <span class="text-slate-500">{{ $intervention->planned_start->format('H:i') }}</span>
+                                        @if ($intervention->holiday_adjusted)
+                                            <span class="text-xs text-amber-700">· {{ __('spostato') }}</span>
+                                        @endif
+                                    </span>
+                                    @if ($intervention->status !== App\Enums\InterventionStatus::Planned)
+                                        <x-badge :variant="$intervention->status->badge()">{{ $intervention->status->label() }}</x-badge>
+                                    @elseif ($intervention->team)
+                                        <span class="text-xs text-slate-500">{{ $intervention->team->name }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                        @empty
+                            <li class="px-5 py-5 text-center text-sm text-slate-500">
+                                {{ $contract->status === App\Enums\ContractStatus::Active
+                                    ? __('Nessun intervento nelle prossime settimane.')
+                                    : __('Gli interventi compaiono quando il contratto è attivo.') }}
+                            </li>
+                        @endforelse
+                    </ul>
+                </x-card>
+            </section>
+
+        <section aria-labelledby="condizioni-title">
             <h2 id="condizioni-title" class="mb-2 font-display text-lg font-semibold">{{ __('Condizioni') }}</h2>
             <x-card>
                 <dl class="flex flex-col gap-4 text-sm">
@@ -224,6 +262,7 @@
                     </form>
                 @endif
             </x-card>
+        </section>
         </aside>
     </div>
 </x-app-layout>

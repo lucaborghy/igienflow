@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\AreaController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ContractController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\EmployeeAccessController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeInvitationController;
 use App\Http\Controllers\EmployeeUnavailabilityController;
+use App\Http\Controllers\InterventionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
@@ -54,6 +56,10 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         ->parameters(['visit-rules' => 'visitRule'])
         ->shallow();
     Route::resource('contracts.tasks', ContractTaskController::class)->only(['store', 'edit', 'update', 'destroy'])->shallow();
+
+    // Calendario settimanale e scheda dell'intervento.
+    Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::get('interventions/{intervention}', [InterventionController::class, 'show'])->name('interventions.show');
 });
 
 // Pagina pubblica dell'invito: il dipendente sceglie la password e crea il suo account.

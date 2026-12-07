@@ -39,9 +39,11 @@ class ContractStatusController extends Controller
             'activated_at' => $status === ContractStatus::Active ? ($contract->activated_at ?? now()) : $contract->activated_at,
         ])->save();
 
+        $contract->regenerateInterventions();
+
         $message = match ($status) {
-            ContractStatus::Active => __('Contratto attivo.'),
-            ContractStatus::Suspended => __('Contratto sospeso: non genererà interventi finché non lo riattivi.'),
+            ContractStatus::Active => __('Contratto attivo: gli interventi delle prossime settimane sono in calendario.'),
+            ContractStatus::Suspended => __('Contratto sospeso: gli interventi futuri non modificati a mano sono stati tolti dal calendario.'),
             ContractStatus::Terminated => __('Contratto cessato. Resta consultabile ma non è più modificabile.'),
             default => __('Stato aggiornato.'),
         };

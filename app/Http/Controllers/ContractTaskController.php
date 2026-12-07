@@ -18,6 +18,7 @@ class ContractTaskController extends Controller
         Gate::authorize('update', $contract);
 
         $contract->tasks()->create([...$request->taskData(), 'sort_order' => $contract->tasks()->count()]);
+        $contract->regenerateInterventions();
 
         return redirect()->route('contracts.show', $contract)->with('success', __('Attività aggiunta al contratto.'));
     }
@@ -41,6 +42,7 @@ class ContractTaskController extends Controller
         Gate::authorize('update', $task->contract);
 
         $task->update($request->taskData());
+        $task->contract->regenerateInterventions();
 
         return redirect()->route('contracts.show', $task->contract)->with('success', __('Attività aggiornata.'));
     }
@@ -52,6 +54,7 @@ class ContractTaskController extends Controller
         Gate::authorize('update', $contract);
 
         $task->delete();
+        $contract->regenerateInterventions();
 
         return redirect()->route('contracts.show', $contract)->with('success', __('Attività tolta dal contratto.'));
     }
