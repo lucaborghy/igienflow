@@ -13,8 +13,16 @@
 <x-app-layout>
     <x-page-header :title="__('Calendario')" :description="$total === 0
         ? __('Nessun intervento in questa settimana.')
-        : trans_choice(':count intervento|:count interventi', $total, ['count' => $total]).($needsReview > 0 ? ' · '.trans_choice(':count da verificare|:count da verificare', $needsReview, ['count' => $needsReview]) : '')">
+        : trans_choice(':count intervento|:count interventi', $total, ['count' => $total]).($needsReview > 0 ? ' · '.trans_choice(':count da verificare|:count da verificare', $needsReview, ['count' => $needsReview]) : '')
+            .(count($conflicts) > 0 ? ' · '.trans_choice(':count con conflitti|:count con conflitti', count($conflicts), ['count' => count($conflicts)]) : '')">
         <x-slot name="actions">
+            @can('create', App\Models\Intervention::class)
+                <a href="{{ route('interventions.create', ['data' => $weekStart->max(now()->startOfDay())->toDateString()]) }}"
+                   class="inline-flex h-11 items-center gap-2 rounded-xl bg-night px-4 text-sm font-semibold text-white shadow-sm hover:bg-night-800">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    {{ __('Intervento extra') }}
+                </a>
+            @endcan
             <div class="flex items-center gap-1">
                 <a href="{{ $link(['settimana' => $weekStart->subWeek()->toDateString()]) }}" aria-label="{{ __('Settimana precedente') }}"
                    class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-night shadow-sm hover:bg-canvas">
@@ -83,22 +91,30 @@
                                     <div class="flex flex-col gap-1.5">
                                         @foreach ($row['cells'][$day->toDateString()] ?? [] as $intervention)
                                             @php($status = $intervention->status)
+                                            @php($cellConflicts = $conflicts[$intervention->id] ?? [])
                                             <a href="{{ route('interventions.show', $intervention) }}"
+                                               @if ($cellConflicts) title="{{ implode(' ', $cellConflicts) }}" @endif
                                                class="block rounded-lg px-2 py-1.5 text-xs ring-1 transition hover:ring-2 hover:ring-accent-500
-                                                      {{ $status === App\Enums\InterventionStatus::NeedsReview ? 'bg-amber-50 ring-amber-300' : 'bg-white ring-slate-200' }}
+                                                      {{ $cellConflicts ? 'bg-red-50 ring-red-300' : ($status === App\Enums\InterventionStatus::NeedsReview ? 'bg-amber-50 ring-amber-300' : 'bg-white ring-slate-200') }}
                                                       {{ $status === App\Enums\InterventionStatus::Cancelled ? 'opacity-60 line-through' : '' }}">
                                                 <span class="flex items-center gap-1.5 font-semibold text-night">
                                                     @if ($intervention->team && $view !== 'squadre')
                                                         <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $intervention->team->color }}" aria-hidden="true"></span>
                                                     @endif
                                                     {{ $intervention->planned_start->format('H:i') }}
-                                                    @if ($intervention->holiday_adjusted)
-                                                        <span class="font-normal text-amber-700" title="{{ __('Spostato per festività') }}">· {{ __('spostato') }}</span>
+                                                    @if ($intervention->isExtra())
+                                                        <span class="font-normal text-sky-700">· {{ __('extra') }}</span>
+                                                    @elseif ($intervention->isMoved())
+                                                        <span class="font-normal text-amber-700" title="{{ $intervention->holiday_adjusted ? __('Spostato per festività') : __('Spostato a mano') }}">· {{ __('spostato') }}</span>
                                                     @endif
                                                 </span>
                                                 <span class="mt-0.5 block truncate text-slate-700">{{ $view === 'sedi' ? ($intervention->team?->name ?? __('Da assegnare')) : $intervention->site->name }}</span>
                                                 @if ($view !== 'sedi')
                                                     <span class="block truncate text-slate-500">{{ $intervention->site->client->name }}</span>
+                                                @endif
+                                                @if ($cellConflicts)
+                                                    <span class="mt-0.5 block font-semibold text-red-700">{{ trans_choice(':count conflitto|:count conflitti', count($cellConflicts), ['count' => count($cellConflicts)]) }}</span>
+                                                    <span class="sr-only">{{ implode(' ', $cellConflicts) }}</span>
                                                 @endif
                                                 @if ($status === App\Enums\InterventionStatus::NeedsReview)
                                                     <span class="sr-only">{{ __('Da verificare') }}</span>
@@ -116,7 +132,9 @@
 
         <p class="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500">
             <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-amber-50 ring-1 ring-amber-300" aria-hidden="true"></span>{{ __('Da verificare: senza squadra o operatori, oppure festivo senza giorno utile vicino') }}</span>
-            <span>{{ __('«spostato»: anticipato o posticipato per una festività') }}</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded bg-red-50 ring-1 ring-red-300" aria-hidden="true"></span>{{ __('Conflitto: operatore assente o impegnato altrove nello stesso orario') }}</span>
+            <span>{{ __('«spostato»: per una festività o a mano') }}</span>
+            <span>{{ __('«extra»: intervento aggiunto a mano') }}</span>
         </p>
     @endif
 </x-app-layout>

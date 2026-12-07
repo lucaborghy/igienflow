@@ -13,7 +13,9 @@ use App\Http\Controllers\EmployeeAccessController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeInvitationController;
 use App\Http\Controllers\EmployeeUnavailabilityController;
+use App\Http\Controllers\InterventionCancellationController;
 use App\Http\Controllers\InterventionController;
+use App\Http\Controllers\InterventionResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
@@ -57,9 +59,12 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         ->shallow();
     Route::resource('contracts.tasks', ContractTaskController::class)->only(['store', 'edit', 'update', 'destroy'])->shallow();
 
-    // Calendario settimanale e scheda dell'intervento.
+    // Calendario settimanale, interventi (modifiche manuali ed extra), annullo e ripristino.
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
-    Route::get('interventions/{intervention}', [InterventionController::class, 'show'])->name('interventions.show');
+    Route::resource('interventions', InterventionController::class)->except(['index']);
+    Route::post('interventions/{intervention}/cancellation', [InterventionCancellationController::class, 'store'])->name('interventions.cancellation.store');
+    Route::delete('interventions/{intervention}/cancellation', [InterventionCancellationController::class, 'destroy'])->name('interventions.cancellation.destroy');
+    Route::post('interventions/{intervention}/reset', InterventionResetController::class)->name('interventions.reset');
 });
 
 // Pagina pubblica dell'invito: il dipendente sceglie la password e crea il suo account.

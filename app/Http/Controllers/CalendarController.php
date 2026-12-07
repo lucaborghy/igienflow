@@ -29,9 +29,11 @@ class CalendarController extends Controller
 
         $interventions = Intervention::query()
             ->betweenDates($weekStart, $weekStart->addWeek())
-            ->with(['site.client', 'team', 'assignees'])
+            ->with(['site.client', 'team.members', 'assignees'])
             ->orderBy('planned_start')
             ->get();
+
+        $conflicts = Intervention::conflictsFor($interventions);
 
         $rows = match ($view) {
             'operatori' => $this->rowsByEmployee($interventions),
@@ -49,6 +51,7 @@ class CalendarController extends Controller
             ]),
             'total' => $interventions->count(),
             'needsReview' => $interventions->where('status.value', 'needs_review')->count(),
+            'conflicts' => $conflicts,
         ]);
     }
 
