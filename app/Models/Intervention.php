@@ -163,6 +163,9 @@ class Intervention extends Model
      * impegnati in due interventi sovrapposti. Gli annullati non contano.
      * Le relazioni assignees, team.members e site vanno caricate prima.
      *
+     * Al massimo un messaggio per operatore e motivo in ogni intervento: con molte sovrapposizioni
+     * (una squadra con dieci visite alla stessa ora) i messaggi restano pochi e il calcolo veloce.
+     *
      * @param  Collection<int, Intervention>  $interventions
      * @return array<string, list<string>> messaggi per ID dell'intervento
      */
@@ -174,10 +177,21 @@ class Intervention extends Model
             return [];
         }
 
-        $people = $active->mapWithKeys(fn (Intervention $intervention) => [$intervention->id => $intervention->people()]);
-        $employeeIds = $people->flatten()->pluck('id')->unique()->values();
+        // Inizio e fine in secondi, calcolati una volta sola: i confronti nei cicli restano tra interi.
+        $spans = [];
+        $people = [];
+        $employees = [];
 
-        if ($employeeIds->isEmpty()) {
+        foreach ($active as $intervention) {
+            $spans[$intervention->id] = [$intervention->planned_start->getTimestamp(), $intervention->plannedEnd()->getTimestamp()];
+            $people[$intervention->id] = $intervention->people();
+
+            foreach ($people[$intervention->id] as $employee) {
+                $employees[$employee->id] = $employee;
+            }
+        }
+
+        if ($employees === []) {
             return [];
         }
 
@@ -185,54 +199,81 @@ class Intervention extends Model
         $to = $active->map(fn (Intervention $intervention) => $intervention->plannedEnd())->max();
 
         $absences = EmployeeUnavailability::query()
-            ->whereIn('employee_id', $employeeIds)
+            ->whereIn('employee_id', array_keys($employees))
             ->where('starts_at', '<', $to)
             ->where('ends_at', '>', $from)
             ->get()
-            ->groupBy('employee_id');
+            ->groupBy('employee_id')
+            ->map(fn (Collection $items) => $items->map(fn (EmployeeUnavailability $absence) => [
+                $absence->starts_at->getTimestamp(),
+                $absence->ends_at->getTimestamp(),
+                mb_strtolower($absence->reason->label()),
+            ])->all());
 
         $conflicts = [];
 
+        // Assenze: un messaggio per operatore assente.
         foreach ($active as $intervention) {
-            $start = $intervention->planned_start;
-            $end = $intervention->plannedEnd();
+            [$start, $end] = $spans[$intervention->id];
 
             foreach ($people[$intervention->id] as $employee) {
-                foreach ($absences[$employee->id] ?? [] as $absence) {
-                    if ($absence->starts_at->lessThan($end) && $absence->ends_at->greaterThan($start)) {
-                        $conflicts[$intervention->id][] = __(':name è assente (:reason).', [
-                            'name' => $employee->fullName(),
-                            'reason' => mb_strtolower($absence->reason->label()),
-                        ]);
+                foreach ($absences[$employee->id] ?? [] as [$absenceStart, $absenceEnd, $reason]) {
+                    if ($absenceStart < $end && $absenceEnd > $start) {
+                        $conflicts[$intervention->id][] = __(':name è assente (:reason).', ['name' => $employee->fullName(), 'reason' => $reason]);
+
+                        break;
                     }
                 }
             }
         }
 
-        // Doppie assegnazioni: per ogni operatore, interventi che si sovrappongono nell'orario.
+        // Doppie assegnazioni: per ogni operatore, interventi ordinati per inizio; per ognuno si raccolgono
+        // gli altri che si sovrappongono. Poi un solo messaggio per operatore e intervento.
         $byEmployee = [];
         foreach ($active as $intervention) {
             foreach ($people[$intervention->id] as $employee) {
-                $byEmployee[$employee->id][] = [$employee, $intervention];
+                $byEmployee[$employee->id][] = $intervention;
             }
         }
 
-        foreach ($byEmployee as $items) {
-            usort($items, fn (array $a, array $b) => $a[1]->planned_start <=> $b[1]->planned_start);
+        $overlaps = [];
+        foreach ($byEmployee as $employeeId => $items) {
+            usort($items, fn (Intervention $a, Intervention $b) => $spans[$a->id][0] <=> $spans[$b->id][0]);
+            $count = count($items);
 
-            foreach ($items as $i => [$employee, $first]) {
-                for ($j = $i + 1; $j < count($items) && $items[$j][1]->planned_start->lessThan($first->plannedEnd()); $j++) {
-                    $second = $items[$j][1];
-                    $conflicts[$first->id][] = __(':name è già impegnato alle :time in :site.', [
-                        'name' => $employee->fullName(), 'time' => $second->planned_start->format('H:i'), 'site' => $second->site->name,
-                    ]);
-                    $conflicts[$second->id][] = __(':name è già impegnato alle :time in :site.', [
-                        'name' => $employee->fullName(), 'time' => $first->planned_start->format('H:i'), 'site' => $first->site->name,
-                    ]);
+            for ($i = 0; $i < $count; $i++) {
+                $end = $spans[$items[$i]->id][1];
+
+                for ($j = $i + 1; $j < $count && $spans[$items[$j]->id][0] < $end; $j++) {
+                    $overlaps[$items[$i]->id][$employeeId][] = $items[$j];
+                    $overlaps[$items[$j]->id][$employeeId][] = $items[$i];
                 }
             }
         }
 
-        return array_map(fn (array $messages) => array_values(array_unique($messages)), $conflicts);
+        foreach ($overlaps as $interventionId => $byOperator) {
+            foreach ($byOperator as $employeeId => $others) {
+                $first = $others[0];
+                foreach ($others as $other) {
+                    if ($spans[$other->id][0] < $spans[$first->id][0]) {
+                        $first = $other;
+                    }
+                }
+
+                $message = __(':name è già impegnato alle :time in :site.', [
+                    'name' => $employees[$employeeId]->fullName(),
+                    'time' => $first->planned_start->format('H:i'),
+                    'site' => $first->site->name,
+                ]);
+
+                if (count($others) > 1) {
+                    $message .= ' '.trans_choice('(e in :count altro intervento)|(e in altri :count interventi)', count($others) - 1, ['count' => count($others) - 1]);
+                }
+
+                $conflicts[$interventionId][] = $message;
+            }
+        }
+
+        return $conflicts;
     }
 }
