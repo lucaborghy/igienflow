@@ -1,31 +1,34 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
-    </div>
+    <x-slot name="title">{{ __('Conferma la tua email') }}</x-slot>
+    <x-slot name="subtitle">{{ __('Ultimo passo prima di iniziare la prova gratuita.') }}</x-slot>
 
-    @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600 dark:text-green-400">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
+    <div class="flex flex-col gap-5">
+        <div class="flex items-start gap-4">
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-night text-accent-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            </span>
+            <p class="text-sm leading-relaxed text-slate-600">
+                {{ __('Abbiamo inviato un link a') }}
+                <span class="font-semibold text-night">{{ Auth::user()->email }}</span>.
+                {{ __('Aprilo per attivare l\'account. Se non lo trovi, controlla nella cartella spam o promozioni.') }}
+            </p>
         </div>
-    @endif
 
-    <div class="mt-4 flex items-center justify-between">
+        @if (session('status') === 'verification-link-sent')
+            <x-auth-session-status :status="__('Ti abbiamo inviato un nuovo link di conferma.')" />
+        @endif
+
         <form method="POST" action="{{ route('verification.send') }}">
             @csrf
-
-            <div>
-                <x-primary-button>
-                    {{ __('Resend Verification Email') }}
-                </x-primary-button>
-            </div>
-        </form>
-
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-
-            <button type="submit" class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800">
-                {{ __('Log Out') }}
-            </button>
+            <x-primary-button class="w-full">{{ __('Invia di nuovo il link') }}</x-primary-button>
         </form>
     </div>
+
+    <x-slot name="footer">
+        {{ __('Email sbagliata o account non tuo?') }}
+        <form method="POST" action="{{ route('logout') }}" class="inline">
+            @csrf
+            <button type="submit" class="font-semibold text-emerald-700 hover:text-emerald-800">{{ __('Esci') }}</button>
+        </form>
+    </x-slot>
 </x-guest-layout>

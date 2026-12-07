@@ -1,78 +1,43 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <x-slot name="title">{{ __('Registra la tua impresa') }}</x-slot>
+    <x-slot name="subtitle">{{ __(':days giorni di prova gratuita con tutte le funzioni incluse.', ['days' => App\Tenancy\RegisterTenant::TRIAL_DAYS]) }}</x-slot>
+
+    <form method="POST" action="{{ route('register') }}" class="flex flex-col gap-8">
         @csrf
 
-        <!-- Company -->
+        <fieldset class="flex flex-col gap-5">
+            <legend class="mb-4 font-display text-base font-semibold">{{ __('L\'impresa') }}</legend>
+            <x-field name="company_name" :label="__('Ragione sociale')" required autofocus autocomplete="organization" />
+            <x-field name="vat_number" :label="__('Partita IVA')" required inputmode="numeric" maxlength="11" pattern="[0-9]{11}"
+                     :help="__('11 cifre, senza il prefisso IT.')" />
+        </fieldset>
+
+        <fieldset class="flex flex-col gap-5">
+            <legend class="mb-4 font-display text-base font-semibold">{{ __('Il tuo account da titolare') }}</legend>
+            <x-field name="name" :label="__('Nome e cognome')" required autocomplete="name" />
+            <x-field name="email" type="email" :label="__('Email')" required autocomplete="username"
+                     :help="__('Ti invieremo un link per confermarla.')" />
+            <x-field name="password" type="password" :label="__('Password')" required autocomplete="new-password"
+                     :help="__('Almeno 8 caratteri.')" />
+            <x-field name="password_confirmation" type="password" :label="__('Conferma password')" required autocomplete="new-password" />
+        </fieldset>
+
         <div>
-            <x-input-label for="company_name" :value="__('Ragione sociale dell\'impresa')" />
-            <x-text-input id="company_name" class="block mt-1 w-full" type="text" name="company_name" :value="old('company_name')" required autofocus autocomplete="organization" />
-            <x-input-error :messages="$errors->get('company_name')" class="mt-2" />
-        </div>
-
-        <!-- VAT number -->
-        <div class="mt-4">
-            <x-input-label for="vat_number" :value="__('Partita IVA')" />
-            <x-text-input id="vat_number" class="block mt-1 w-full" type="text" name="vat_number" :value="old('vat_number')" required inputmode="numeric" maxlength="11" />
-            <x-input-error :messages="$errors->get('vat_number')" class="mt-2" />
-        </div>
-
-        <!-- Name -->
-        <div class="mt-4">
-            <x-input-label for="name" :value="__('Nome e cognome del titolare')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
-        </div>
-
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
-        </div>
-
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <!-- Terms -->
-        <div class="mt-4">
-            <label for="terms" class="inline-flex items-start">
+            <label for="terms" class="inline-flex items-start gap-3">
                 <input id="terms" type="checkbox" name="terms" value="1" @checked(old('terms')) required
-                       class="mt-1 rounded dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:focus:ring-offset-gray-800">
-                <span class="ms-2 text-sm text-gray-600 dark:text-gray-400">
+                       class="mt-0.5 h-5 w-5 shrink-0 rounded-md border-slate-300 text-accent-500 shadow-sm focus:ring-accent-500">
+                <span class="text-sm text-night-700">
                     {{ __('Accetto i termini del servizio e l\'accordo sul trattamento dei dati (art. 28 GDPR).') }}
                 </span>
             </label>
             <x-input-error :messages="$errors->get('terms')" class="mt-2" />
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:focus:ring-offset-gray-800" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
+        <x-primary-button class="w-full">{{ __('Inizia la prova gratuita') }}</x-primary-button>
     </form>
+
+    <x-slot name="footer">
+        {{ __('Hai già un account?') }}
+        <a href="{{ route('login') }}" class="font-semibold text-emerald-700 hover:text-emerald-800">{{ __('Accedi') }}</a>
+    </x-slot>
 </x-guest-layout>

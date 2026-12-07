@@ -1,5 +1,18 @@
 <?php
 
+use App\Enums\InterventionStatus;
+use App\Enums\UnavailabilityReason;
+use App\Models\Activity;
+use App\Models\Area;
+use App\Models\Client;
+use App\Models\ClientContact;
+use App\Models\Contract;
+use App\Models\Employee;
+use App\Models\Intervention;
+use App\Models\Site;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +57,53 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Un'impresa con un esemplare di ogni risorsa raggiungibile da un URL.
+ * Le chiavi sono i nomi dei parametri delle rotte ({client}, {visitRule}, …):
+ * i test di sicurezza le usano per costruire gli URL di tutte le rotte.
+ *
+ * @return array<string, Model>
+ */
+function companyWithEverything(User $owner): array
 {
-    // ..
+    return $owner->tenant->execute(function () {
+        $activity = Activity::factory()->create();
+        $client = Client::factory()->create();
+        $contact = ClientContact::factory()->for($client)->create();
+        $site = Site::factory()->for($client)->create(['patron_day' => null]);
+        $area = Area::factory()->for($site)->create();
+
+        $employee = Employee::factory()->create();
+        $unavailability = $employee->unavailabilities()->create([
+            'starts_at' => now()->addWeeks(2)->startOfDay(),
+            'ends_at' => now()->addWeeks(2)->endOfDay(),
+            'reason' => UnavailabilityReason::Vacation,
+        ]);
+        $team = Team::factory()->create();
+        $team->syncMembers([$employee->id], $employee->id);
+
+        $contract = Contract::factory()->for($site)->active()->create();
+        $visitRule = $contract->visitRules()->make([
+            'rrule' => 'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO',
+            'starts_on' => now()->startOfMonth(),
+            'start_time' => '18:00',
+            'duration_minutes' => 60,
+            'is_active' => true,
+        ]);
+        $visitRule->forceFill(['default_team_id' => $team->id])->save();
+        $task = $contract->tasks()->create(['area_id' => $area->id, 'activity_id' => $activity->id, 'frequency' => 'every_visit']);
+
+        $intervention = Intervention::create([
+            'site_id' => $site->id,
+            'contract_id' => $contract->id,
+            'type' => Intervention::TYPE_EXTRA,
+            'status' => InterventionStatus::Planned,
+            'is_locked' => true,
+            'planned_start' => now()->addDays(2)->setTime(9, 0),
+            'planned_minutes' => 60,
+            'team_id' => $team->id,
+        ]);
+
+        return compact('activity', 'client', 'contact', 'site', 'area', 'employee', 'unavailability', 'team', 'contract', 'visitRule', 'task', 'intervention');
+    });
 }

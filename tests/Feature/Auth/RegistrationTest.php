@@ -5,6 +5,8 @@ use App\Models\Activity;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\SeedDefaultActivities;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * @param  array<string, string|null>  $overrides
@@ -49,10 +51,18 @@ test('new companies can register with their owner', function () {
     expect($activities)->toBe(count(SeedDefaultActivities::DEFAULTS));
 });
 
-test('registered owner can open the dashboard', function () {
+test('registered owner must confirm the email before opening the dashboard', function () {
+    Notification::fake();
+
     $this->post('/register', registrationData());
 
-    $this->get(route('dashboard'))->assertOk();
+    $user = User::sole();
+    Notification::assertSentTo($user, VerifyEmail::class);
+
+    $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+
+    $user->markEmailAsVerified();
+    $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk();
 });
 
 test('registration requires accepting the terms', function () {
