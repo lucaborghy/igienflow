@@ -1,0 +1,90 @@
+@php
+    $brand = config('app.name') === 'Laravel' ? 'igienflow' : config('app.name');
+    $missing = fn (string $what) => '<span class="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">['.e($what).' da completare]</span>';
+    $controller = config('demo.privacy_controller') ? e(config('demo.privacy_controller')) : $missing('titolare');
+    $email = config('demo.privacy_email')
+        ? '<a href="mailto:'.e(config('demo.privacy_email')).'" class="font-semibold text-emerald-700 underline">'.e(config('demo.privacy_email')).'</a>'
+        : $missing('email di contatto');
+    $hosting = config('demo.privacy_hosting') ? e(config('demo.privacy_hosting')) : $missing('fornitore di hosting');
+    $trialDays = App\Tenancy\RegisterTenant::TRIAL_DAYS;
+    $retentionDays = config('demo.retention_days');
+@endphp
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ __('Informativa privacy') }} · {{ $brand }}</title>
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link href="https://fonts.bunny.net/css?family=inter:400,500,600|space-grotesk:500,600,700&display=swap" rel="stylesheet" />
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    </head>
+    <body class="bg-canvas font-sans text-night antialiased">
+        <x-demo-banner />
+
+        <header class="border-b border-slate-200 bg-white">
+            <div class="mx-auto flex max-w-3xl items-center justify-between px-5 py-5 sm:px-8">
+                <a href="/" class="flex items-center gap-2.5">
+                    <svg class="h-7 w-7 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>
+                    <span class="font-display text-xl font-bold tracking-tight">{{ $brand }}</span>
+                </a>
+                <a href="{{ route('login') }}" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">{{ __('Accedi') }}</a>
+            </div>
+        </header>
+
+        <main class="mx-auto max-w-3xl px-5 py-12 sm:px-8">
+            <h1 class="font-display text-3xl font-bold tracking-tight">{{ __('Informativa privacy') }}</h1>
+            <p class="mt-2 text-sm text-slate-500">{{ __('Ultimo aggiornamento: 8 dicembre 2026') }}</p>
+
+            <div class="mt-8 flex flex-col gap-8 text-[15px] leading-relaxed text-slate-700">
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">1. {{ __('Un progetto dimostrativo') }}</h2>
+                    <p class="mt-2">{{ __(':brand è un progetto di portfolio pubblicato a scopo dimostrativo. Non è un servizio commerciale: non ci sono abbonamenti né pagamenti. Ti chiediamo di inserire solo dati inventati, in particolare per clienti, sedi e dipendenti.', ['brand' => $brand]) }}</p>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">2. {{ __('Titolare del trattamento') }}</h2>
+                    <p class="mt-2">{!! __('Titolare: :controller. Per qualsiasi richiesta sui tuoi dati scrivi a :email.', ['controller' => $controller, 'email' => $email]) !!}</p>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">3. {{ __('Quali dati trattiamo') }}</h2>
+                    <ul class="mt-2 list-disc space-y-1 ps-5">
+                        <li>{{ __('Dati della registrazione: ragione sociale e partita IVA dell\'impresa, nome, cognome ed email del titolare, password (conservata solo in forma cifrata).') }}</li>
+                        <li>{{ __('Dati inseriti nell\'applicazione: clienti, sedi, dipendenti, squadre, contratti e interventi, compresi gli indirizzi email dei dipendenti invitati.') }}</li>
+                        <li>{{ __('Dati tecnici: indirizzo IP e informazioni sulle richieste registrate nei log del server, necessari per la sicurezza.') }}</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">4. {{ __('Perché e su quale base') }}</h2>
+                    <ul class="mt-2 list-disc space-y-1 ps-5">
+                        <li>{{ __('Permetterti di usare la versione dimostrativa che hai richiesto registrandoti (art. 6, par. 1, lett. b del GDPR).') }}</li>
+                        <li>{{ __('Proteggere il servizio da abusi e accessi non autorizzati (legittimo interesse, art. 6, par. 1, lett. f).') }}</li>
+                    </ul>
+                    <p class="mt-2">{{ __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">5. {{ __('Per quanto tempo') }}</h2>
+                    <p class="mt-2">{{ __('La prova dura :days giorni. Alla scadenza l\'impresa passa in sola lettura per altri :retention giorni, poi impresa, utenti e tutti i dati inseriti vengono cancellati automaticamente. Puoi chiedere la cancellazione anticipata in qualsiasi momento. Gli accessi demo condivisi vengono riportati allo stato iniziale ogni notte. I log tecnici sono conservati per il tempo necessario alla sicurezza.', ['days' => $trialDays, 'retention' => $retentionDays]) }}</p>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">6. {{ __('Chi tratta i dati per nostro conto') }}</h2>
+                    <p class="mt-2">{!! __('Il fornitore di hosting (:hosting) e il servizio di invio delle email, che agiscono come responsabili del trattamento. I caratteri tipografici sono serviti da Bunny Fonts, senza cookie né tracciamento.', ['hosting' => $hosting]) !!}</p>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">7. {{ __('Cookie') }}</h2>
+                    <p class="mt-2">{{ __('Usiamo solo cookie tecnici indispensabili: quello di sessione, per mantenerti collegato, e quello di protezione dei moduli (CSRF). Non ci sono cookie di profilazione né di terze parti, quindi non serve un banner di consenso.') }}</p>
+                </section>
+
+                <section>
+                    <h2 class="font-display text-xl font-semibold text-night">8. {{ __('I tuoi diritti') }}</h2>
+                    <p class="mt-2">{!! __('Puoi chiedere accesso, rettifica, cancellazione, limitazione e portabilità dei tuoi dati e opporti al trattamento scrivendo a :email. Puoi anche presentare reclamo al Garante per la protezione dei dati personali (garanteprivacy.it).', ['email' => $email]) !!}</p>
+                </section>
+            </div>
+        </main>
+    </body>
+</html>

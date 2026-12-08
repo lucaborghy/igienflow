@@ -1,58 +1,87 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# igienflow
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Gestionale SaaS multi-tenant per imprese di pulizie da 10 a 50 operatori, progettato e sviluppato da **Luca Borghese** come caso studio.
+Trasforma i contratti con i clienti in un calendario di interventi che si aggiorna da solo, tenendo conto di festività, santo patrono e chiusure delle sedi.
 
-## About Laravel
+> **Progetto dimostrativo.** Non è un servizio commerciale: non ci sono abbonamenti né pagamenti.
+> Nella versione online si entra con gli accessi demo (ripristinati ogni notte) oppure registrando un'impresa di prova, che dopo 30 giorni passa in sola lettura e dopo altri 30 viene cancellata.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+**Stack**: Laravel 13 · PHP 8.3 · MySQL · spatie/laravel-multitenancy 4 · Blade, Alpine.js e Tailwind CSS (senza Livewire) · Pest 4 · Laravel Pint
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Cosa fa
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Clienti, sedi e ambienti**: referenti, indirizzi, note di accesso, santo patrono e ambienti da pulire per ogni sede.
+- **Contratti**: canone fisso, a ore, a intervento o misto; numerazione automatica; stato (bozza, attivo, sospeso, cessato).
+- **Regole di visita**: ricorrenze settimanali (anche a settimane alterne) e mensili (anche l'ultimo giorno del mese), con squadra e operatori.
+- **Attività per ambiente** con frequenza: a ogni visita, settimanale, ogni N settimane, mensile, trimestrale, annuale.
+- **Generatore degli interventi**: calendario delle prossime 8 settimane, rigenerato a ogni modifica e ogni notte. Festività nazionali (Pasqua calcolata), patrono e chiusure della sede; per ogni contratto si sceglie se saltare, anticipare, posticipare o lavorare comunque.
+- **Calendario settimanale** per squadra, operatore o sede, con interventi da verificare e conflitti (operatore assente o impegnato altrove nello stesso orario).
+- **Modifiche manuali**: spostare, riassegnare, annullare e ripristinare un intervento; interventi extra. Un intervento modificato a mano è bloccato e il generatore non lo tocca più.
+- **Squadre, dipendenti e assenze**; accesso dei dipendenti tramite invito via email.
+- **Ruoli**: titolare, capo squadra, operatore. L'operatore vede in dashboard i propri interventi dei prossimi giorni.
 
-## Learning Laravel
+## Architettura in breve
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Un database, `tenant_id` su ogni tabella di dominio.** L'impresa corrente si ricava dall'utente collegato (`IdentifyTenant`), registrato prima del route model binding: un ID di un'altra impresa risponde 404.
+- **Quattro livelli di isolamento indipendenti**: scope globale `BelongsToTenant` che rifiuta le query senza impresa corrente; binding dentro l'impresa; `TenantRule::exists()` nella validazione; chiavi esterne composte `(tenant_id, id)` nel database.
+- **Chiavi primarie ULID**, non indovinabili.
+- **Ricorrenze in formato RRULE**, calcolate senza librerie esterne per le due forme usate.
+- **Generatore idempotente**: indice unico `(visit_rule_id, original_date)`; gli interventi modificati a mano (`is_locked`) non vengono rigenerati.
+- **Permessi** con le policy di Laravel; inviti con token salvato solo come hash SHA-256, validi 7 giorni e una volta sola; verifica dell'email obbligatoria; messaggi di login e recupero password che non rivelano quali email sono registrate.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Codice principale:
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Percorso | Contenuto |
+| --- | --- |
+| `app/Tenancy` | Scope dell'impresa, regole di validazione, registrazione e cancellazione di un'impresa |
+| `app/Http/Middleware/IdentifyTenant.php` | Impresa corrente, imprese disdette o in sola lettura |
+| `app/Models/VisitRule.php` | Ricorrenze RRULE e calcolo delle date |
+| `app/Jobs/GenerateContractInterventions.php` | Generatore degli interventi con regole per i festivi |
+| `app/Models/Intervention.php` | Interventi e calcolo dei conflitti |
+| `app/Models/Holiday.php` | Festività nazionali e calcolo della Pasqua |
+| `app/Console/Commands` | Generazione notturna, scadenza delle prove, cancellazione dei dati, ripristino della demo |
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Test
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test --compact
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Oltre ai test per funzionalità, ci sono test pensati per proteggere anche il codice futuro:
 
-## Contributing
+- **`CrossTenantRoutesTest`**: scorre tutte le rotte registrate e le chiama con gli ID di un'altra impresa; devono rispondere tutte 404.
+- **`RolePermissionsTest`**: matrice pagine × ruoli con lo stato atteso per titolare, capo squadra e operatore.
+- **`ArchitectureTest`**: ogni modello di dominio deve usare `BelongsToTenant`; niente `dd()`, `dump()` né `env()` fuori dalla configurazione.
+- **`QueryPerformanceTest`**: pagine pesanti senza query N+1 (`preventLazyLoading`) e con un numero di query che non cresce con i dati.
+- **`InputSecurityTest`** e **`AuthSecurityTest`**: escape dei testi, campi aggiunti a mano, token CSRF, limiti di tentativi, inviti.
+- **`InterventionGeneratorTest`**: date fisse con `travelTo` per Pasqua, ricorrenze, regole dei festivi e idempotenza.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Avvio in locale
 
-## Code of Conduct
+Requisiti: PHP 8.3, Composer, Node.js, MySQL 8.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+git clone <url del repository> igienflow && cd igienflow
+composer install
+npm install && npm run build
+cp .env.example .env
+php artisan key:generate
+# crea i database "igienflow" e "igienflow_test", poi:
+php artisan migrate --seed
+php artisan serve
+```
 
-## Security Vulnerabilities
+Il seeder crea l'impresa demo con tre accessi: `demo@igienflow.test` (titolare), `caposquadra@igienflow.test` (capo squadra), `operatore@igienflow.test` (operatore). La password è `DEMO_PASSWORD` nel `.env`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Comandi pianificati (`php artisan schedule:work` in sviluppo, il cron di Laravel in produzione):
 
-## License
+| Comando | Quando | Cosa fa |
+| --- | --- | --- |
+| `interventions:generate` | 02:30 | Rigenera gli interventi delle prossime 8 settimane |
+| `tenants:expire-trials` | 01:00 | Mette in sola lettura le prove scadute |
+| `tenants:purge` | 01:15 | Cancella le imprese 30 giorni dopo la fine della prova |
+| `demo:reset` | 03:00 | Ripristina l'impresa demo condivisa (solo con `DEMO_MODE=true`) |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Licenza
+
+Codice pubblicato per consultazione: tutti i diritti riservati. Vedi [LICENSE](LICENSE).

@@ -1,29 +1,31 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Profile') }}
-        </h2>
-    </x-slot>
+    <x-page-header :title="__('Il mio profilo')" />
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
-                <div class="max-w-xl">
-                    @include('profile.partials.update-profile-information-form')
-                </div>
-            </div>
+    @if (Auth::user()->tenant?->isDemo())
+        <x-card class="max-w-2xl">
+            <p class="text-sm text-slate-600">
+                {{ __('Stai usando un accesso demo condiviso: nome, email e password sono gli stessi per tutti i visitatori e non si possono modificare.') }}
+            </p>
+            @if (Route::has('register'))
+                <p class="mt-3 text-sm text-slate-600">
+                    {{ __('Per avere un account tuo') }}
+                    <a href="{{ route('register') }}" class="font-semibold text-emerald-700 hover:text-emerald-800">{{ __('registra un\'impresa di prova') }}</a>.
+                </p>
+            @endif
+        </x-card>
+    @else
+        <div class="flex max-w-2xl flex-col gap-6">
+            <x-card>
+                @include('profile.partials.update-profile-information-form')
+            </x-card>
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
-                <div class="max-w-xl">
-                    @include('profile.partials.update-password-form')
-                </div>
-            </div>
+            <x-card>
+                @include('profile.partials.update-password-form')
+            </x-card>
 
-            <div class="p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
-                <div class="max-w-xl">
-                    @include('profile.partials.delete-user-form')
-                </div>
-            </div>
+            <x-card>
+                @include('profile.partials.delete-user-form')
+            </x-card>
         </div>
-    </div>
+    @endif
 </x-app-layout>

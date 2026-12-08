@@ -11,6 +11,7 @@ use App\Notifications\EmployeeInvitation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class EmployeeInvitationController extends Controller
@@ -21,6 +22,20 @@ class EmployeeInvitationController extends Controller
     public function store(InvitationRequest $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('update', $employee);
+
+        $tenant = Tenant::current();
+
+        // Nella demo condivisa gli inviti partirebbero verso indirizzi scelti da chiunque.
+        if ($tenant->isDemo()) {
+            return back()->with('warning', __('Negli accessi demo condivisi gli inviti sono disattivati. Registra un\'impresa di prova per provarli.'));
+        }
+
+        // Limite giornaliero per impresa: l'app non deve diventare un modo per mandare email a raffica.
+        $limiterKey = 'invitations:'.$tenant->id;
+        if (RateLimiter::tooManyAttempts($limiterKey, (int) config('demo.invitations_per_day'))) {
+            return back()->with('warning', __('Hai raggiunto il numero massimo di inviti per oggi. Riprova domani.'));
+        }
+        RateLimiter::hit($limiterKey, 86400);
 
         if ($employee->user_id !== null) {
             throw ValidationException::withMessages(['email' => __('Questo dipendente ha già un accesso.')]);

@@ -38,7 +38,11 @@ class IdentifyTenant
             && ! $request->routeIs('billing.*')) {
             $redirect = Route::has('billing.index') ? redirect()->route('billing.index') : back();
 
-            return $redirect->with('warning', 'Il tuo account è in sola lettura: rinnova l\'abbonamento per continuare.');
+            $message = config('demo.enabled')
+                ? __('La prova gratuita è terminata: igienflow è un progetto dimostrativo, quindi i dati restano consultabili in sola lettura fino alla cancellazione automatica.')
+                : __('Il tuo account è in sola lettura: rinnova l\'abbonamento per continuare.');
+
+            return $redirect->with('warning', $message);
         }
 
         return $next($request);

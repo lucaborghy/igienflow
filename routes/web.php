@@ -27,6 +27,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Informativa privacy e note sulla versione dimostrativa.
+Route::view('privacy', 'privacy')->name('privacy');
+
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

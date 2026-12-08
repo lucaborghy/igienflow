@@ -4,6 +4,22 @@
 
     <x-auth-session-status class="mb-5" :status="session('status')" />
 
+    @if (config('demo.enabled'))
+        {{-- Accessi demo condivisi: un clic compila email e password. --}}
+        <div class="mb-6 rounded-xl border border-sky-200 bg-sky-50 p-4" x-data="{ fill(email) { document.getElementById('email').value = email; document.getElementById('password').value = @js(config('demo.password')); } }">
+            <p class="text-sm font-semibold text-sky-950">{{ __('Prova subito con un accesso demo') }}</p>
+            <p class="mt-1 text-xs text-sky-900">{{ __('Password per tutti: :password · dati ripristinati ogni notte', ['password' => config('demo.password')]) }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                @foreach (config('demo.accounts') as $email => $role)
+                    <button type="button" x-on:click="fill(@js($email))"
+                            class="inline-flex h-9 items-center rounded-lg bg-white px-3 text-sm font-semibold text-night ring-1 ring-sky-200 hover:ring-sky-400">
+                        {{ $role }}
+                    </button>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('login') }}" class="flex flex-col gap-5">
         @csrf
 

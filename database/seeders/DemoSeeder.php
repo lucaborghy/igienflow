@@ -21,7 +21,7 @@ use Illuminate\Database\Seeder;
 /**
  * Impresa demo per lo sviluppo: titolare, capo squadra, operatore, dipendenti e squadre,
  * alcuni clienti con sedi e ambienti, un contratto attivo per ogni sede con i suoi interventi in calendario.
- * Accessi (password: vedi più sotto in questo file): demo@igienflow.test, caposquadra@igienflow.test, operatore@igienflow.test.
+ * Accessi: demo@igienflow.test, caposquadra@igienflow.test, operatore@igienflow.test; password in config('demo.password') (DEMO_PASSWORD).
  *
  * Non usa WithoutModelEvents: BelongsToTenant e gli ULID si basano sugli eventi dei modelli.
  */
@@ -40,12 +40,15 @@ class DemoSeeder extends Seeder
             'vat_number' => '01234567890',
             'name' => 'Titolare Demo',
             'email' => 'demo@igienflow.test',
-            'password' => 'password-rimossa',
+            'password' => config('demo.password'),
         ]);
         $owner->forceFill(['email_verified_at' => now()])->save();
 
         /** @var Tenant $tenant */
         $tenant = $owner->tenant;
+
+        // Impresa demo condivisa: attiva, esclusa da scadenza della prova e cancellazione.
+        $tenant->forceFill(['is_demo' => true, 'status' => 'active', 'trial_ends_at' => null])->save();
 
         $teamLeader = $this->createUser($tenant, 'Capo Squadra Demo', 'caposquadra@igienflow.test', Role::TeamLeader);
         $operator = $this->createUser($tenant, 'Operatore Demo', 'operatore@igienflow.test', Role::Operator);
@@ -96,7 +99,7 @@ class DemoSeeder extends Seeder
 
     private function createUser(Tenant $tenant, string $name, string $email, Role $role): User
     {
-        $user = new User(['name' => $name, 'email' => $email, 'password' => 'password-rimossa']);
+        $user = new User(['name' => $name, 'email' => $email, 'password' => config('demo.password')]);
         $user->forceFill([
             'tenant_id' => $tenant->id,
             'role' => $role,

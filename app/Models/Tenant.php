@@ -31,6 +31,7 @@ class Tenant extends BaseTenant
             'read_only_since' => 'datetime',
             'scheduled_deletion_at' => 'datetime',
             'terms_accepted_at' => 'datetime',
+            'is_demo' => 'boolean',
         ];
     }
 
@@ -42,6 +43,12 @@ class Tenant extends BaseTenant
     public function isReadOnly(): bool
     {
         return $this->status === 'read_only';
+    }
+
+    /** Impresa demo condivisa: account e inviti non modificabili, dati ripristinati ogni notte. */
+    public function isDemo(): bool
+    {
+        return (bool) $this->is_demo;
     }
 
     /**

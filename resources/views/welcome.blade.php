@@ -41,6 +41,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-canvas font-sans text-night antialiased">
+        <x-demo-banner />
         <a href="#contenuto" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">{{ __('Vai al contenuto') }}</a>
 
         {{-- Parte alta scura: navigazione e presentazione --}}
@@ -57,7 +58,11 @@
                 <nav aria-label="{{ __('Sezioni') }}" class="hidden items-center gap-8 text-sm font-medium text-slate-300 md:flex">
                     <a href="#funzioni" class="hover:text-white">{{ __('Funzioni') }}</a>
                     <a href="#come-funziona" class="hover:text-white">{{ __('Come funziona') }}</a>
-                    <a href="#prezzi" class="hover:text-white">{{ __('Prezzi') }}</a>
+                    @if (config('demo.enabled'))
+                        <a href="#progetto" class="hover:text-white">{{ __('Il progetto') }}</a>
+                    @else
+                        <a href="#prezzi" class="hover:text-white">{{ __('Prezzi') }}</a>
+                    @endif
                 </nav>
 
                 @if (Route::has('login'))
@@ -182,6 +187,34 @@
                 </div>
             </section>
 
+            @if (config('demo.enabled'))
+                {{-- Progetto dimostrativo: al posto dei prezzi --}}
+                <section id="progetto" aria-labelledby="progetto-title" class="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 lg:py-28">
+                    <div class="grid items-center gap-10 rounded-3xl bg-night p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]">
+                        <div>
+                            <p class="text-sm font-semibold uppercase tracking-wider text-accent-300">{{ __('Il progetto') }}</p>
+                            <h2 id="progetto-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Un caso studio, provabile dal vivo') }}</h2>
+                            <p class="mt-4 text-lg leading-relaxed text-slate-300">{{ __(':brand è un progetto dimostrativo: un gestionale SaaS multi-tenant in Laravel, progettato e sviluppato da zero. Non ci sono abbonamenti né pagamenti: entra con un accesso demo oppure registra un\'impresa di prova.', ['brand' => $brand]) }}</p>
+                        </div>
+                        <div class="flex flex-col gap-3 rounded-2xl bg-white/5 p-6 ring-1 ring-white/15">
+                            <a href="{{ route('login') }}" class="inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent-500 text-base font-semibold text-night hover:bg-accent-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">{{ __('Entra con un accesso demo') }}</a>
+                            @if (Route::has('register'))
+                                <a href="{{ route('register') }}" class="inline-flex h-12 w-full items-center justify-center rounded-xl text-base font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">{{ __('Registra un\'impresa di prova') }}</a>
+                            @endif
+                            @if (config('demo.repository_url') || config('demo.case_study_url'))
+                                <div class="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-accent-300">
+                                    @if (config('demo.repository_url'))
+                                        <a href="{{ config('demo.repository_url') }}" class="hover:text-white" rel="noopener" target="_blank">{{ __('Codice su GitHub') }}</a>
+                                    @endif
+                                    @if (config('demo.case_study_url'))
+                                        <a href="{{ config('demo.case_study_url') }}" class="hover:text-white" rel="noopener" target="_blank">{{ __('Leggi il caso studio') }}</a>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </section>
+            @else
             {{-- Prezzi --}}
             <section id="prezzi" aria-labelledby="prezzi-title" class="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 lg:py-28">
                 <div class="grid items-center gap-10 rounded-3xl bg-night p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]">
@@ -205,6 +238,7 @@
                     </div>
                 </div>
             </section>
+            @endif
         </main>
 
         <footer class="border-t border-slate-200">
@@ -217,6 +251,7 @@
                     @if (Route::has('register'))
                         <a href="{{ route('register') }}" class="hover:text-night">{{ __('Registra la tua impresa') }}</a>
                     @endif
+                    <a href="{{ route('privacy') }}" class="hover:text-night">{{ __('Privacy') }}</a>
                 </nav>
             </div>
         </footer>

@@ -27,7 +27,12 @@
                 <input id="terms" type="checkbox" name="terms" value="1" @checked(old('terms')) required
                        class="mt-0.5 h-5 w-5 shrink-0 rounded-md border-slate-300 text-accent-500 shadow-sm focus:ring-accent-500">
                 <span class="text-sm text-night-700">
-                    {{ __('Accetto i termini del servizio e l\'accordo sul trattamento dei dati (art. 28 GDPR).') }}
+                    @if (config('demo.enabled'))
+                        {{ __('Ho letto l\'') }}<a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('informativa privacy') }}</a>{{ __(' e so che igienflow è un progetto dimostrativo: la prova dura :days giorni, poi i dati restano in sola lettura e vengono cancellati dopo altri :retention giorni.', ['days' => App\Tenancy\RegisterTenant::TRIAL_DAYS, 'retention' => config('demo.retention_days')]) }}
+                    @else
+                        {{ __('Accetto i termini del servizio e l\'accordo sul trattamento dei dati (art. 28 GDPR).') }}
+                        <a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('Informativa privacy') }}</a>
+                    @endif
                 </span>
             </label>
             <x-input-error :messages="$errors->get('terms')" class="mt-2" />

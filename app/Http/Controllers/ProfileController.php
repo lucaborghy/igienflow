@@ -26,6 +26,10 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
+        if ($request->user()->tenant?->isDemo()) {
+            return back()->with('warning', __('Negli accessi demo condivisi il profilo non si può modificare. Registra un\'impresa di prova per avere un account tuo.'));
+        }
+
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
@@ -42,6 +46,10 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        if ($request->user()->tenant?->isDemo()) {
+            return back()->with('warning', __('Negli accessi demo condivisi il profilo non si può modificare. Registra un\'impresa di prova per avere un account tuo.'));
+        }
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);

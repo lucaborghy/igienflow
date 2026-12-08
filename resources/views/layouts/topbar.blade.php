@@ -9,6 +9,19 @@
     </button>
 
     <div class="ms-auto flex items-center gap-4">
+        @if ($tenant?->isDemo())
+            <span class="inline-flex items-center gap-2 text-sm text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-sky-500" aria-hidden="true"></span>
+                {{ __('Impresa demo · dati ripristinati ogni notte') }}
+            </span>
+        @elseif ($tenant?->isReadOnly())
+            <span class="inline-flex items-center gap-2 text-sm text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true"></span>
+                {{ $tenant->scheduled_deletion_at
+                    ? __('Sola lettura · dati cancellati il :date', ['date' => $tenant->scheduled_deletion_at->format('d/m/Y')])
+                    : __('Sola lettura') }}
+            </span>
+        @endif
         @if ($trialDaysLeft !== null)
             <span class="inline-flex items-center gap-2 text-sm text-slate-600">
                 <span class="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true"></span>

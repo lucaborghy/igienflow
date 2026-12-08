@@ -19,6 +19,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="bg-canvas font-sans text-night antialiased">
+        <x-demo-banner />
         <div class="flex min-h-screen">
             {{-- Pannello del marchio: solo da desktop --}}
             <aside class="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-night p-12 text-white lg:flex">

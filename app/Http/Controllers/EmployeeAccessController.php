@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\Employee;
+use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,10 @@ class EmployeeAccessController extends Controller
     public function update(Request $request, Employee $employee): RedirectResponse
     {
         Gate::authorize('update', $employee);
+
+        if (Tenant::current()->isDemo()) {
+            return back()->with('warning', __('Negli accessi demo condivisi ruoli e accessi non si possono modificare, per non bloccare gli altri visitatori.'));
+        }
 
         $user = $employee->user;
 
