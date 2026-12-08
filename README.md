@@ -1,5 +1,9 @@
 # igienflow
 
+[![Test](https://github.com/lucaborghy/igienflow/actions/workflows/tests.yml/badge.svg)](https://github.com/lucaborghy/igienflow/actions/workflows/tests.yml)
+
+**Demo online: [igienflow.lucaborghese.it](https://igienflow.lucaborghese.it)** · accessi demo pronti nella pagina di login
+
 Gestionale SaaS multi-tenant per imprese di pulizie da 10 a 50 operatori, progettato e sviluppato da **Luca Borghese** come caso studio.
 Trasforma i contratti con i clienti in un calendario di interventi che si aggiorna da solo, tenendo conto di festività, santo patrono e chiusure delle sedi.
 
@@ -61,7 +65,7 @@ Oltre ai test per funzionalità, ci sono test pensati per proteggere anche il co
 Requisiti: PHP 8.3, Composer, Node.js, MySQL 8.
 
 ```bash
-git clone <url del repository> igienflow && cd igienflow
+git clone https://github.com/lucaborghy/igienflow.git && cd igienflow
 composer install
 npm install && npm run build
 cp .env.example .env
