@@ -21,6 +21,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\VisitRuleController;
+use App\Http\Controllers\WaitlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -29,6 +30,9 @@ Route::get('/', function () {
 
 // Informativa privacy e note sulla versione dimostrativa.
 Route::view('privacy', 'privacy')->name('privacy');
+
+// Iscrizione alla lista d'attesa (Brevo, doppio opt-in): 5 tentativi ogni 10 minuti per IP.
+Route::post('lista-attesa', WaitlistController::class)->middleware('throttle:5,10')->name('waitlist.store');
 
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

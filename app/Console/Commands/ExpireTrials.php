@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 /**
  * Prove gratuite scadute → sola lettura, con la data di cancellazione dei dati.
- * Niente richiesta di pagamento: igienflow è pubblicato come progetto dimostrativo.
+ * Niente richiesta di pagamento: durante l'anteprima Igienflow non chiede pagamenti.
  */
 class ExpireTrials extends Command
 {

@@ -8,8 +8,10 @@ use App\Models\Invitation;
 use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 
@@ -140,7 +142,100 @@ test('the login page shows the demo accounts only in demo mode', function () {
         ->assertSee('Prova subito con un accesso demo')
         ->assertSee('password-pubblica')
         ->assertSee('Capo squadra')
-        ->assertSee('Versione dimostrativa');
+        ->assertSee('Igienflow è in anteprima');
+});
+
+test('the demo banner links to the waitlist only when it is configured', function () {
+    config(['demo.enabled' => true, 'demo.waitlist.enabled' => false]);
+    $this->get(route('login'))->assertOk()->assertDontSee('#lista-attesa', false);
+
+    config(['demo.waitlist.enabled' => true]);
+    $this->get(route('login'))->assertOk()->assertSee('#lista-attesa', false);
+});
+
+test('the home page shows the waitlist form only when it is configured', function () {
+    config(['demo.enabled' => true, 'demo.waitlist.enabled' => false]);
+    $this->get('/')->assertOk()->assertDontSee('La versione completa è in arrivo');
+
+    config(['demo.waitlist.enabled' => true]);
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('La versione completa è in arrivo')
+        ->assertSee(route('waitlist.store'));
+});
+
+describe('waitlist signup', function () {
+    beforeEach(function () {
+        config([
+            'demo.waitlist.enabled' => true,
+            'demo.waitlist.list_id' => 7,
+            'demo.waitlist.doi_template_id' => 9,
+            'demo.waitlist.redirect_url' => 'https://example.com/confermata',
+            'services.brevo.key' => 'chiave-di-prova',
+        ]);
+
+        // Risposta di Brevo letta a ogni richiesta: un test può cambiarla prima di inviare il modulo.
+        $this->brevoResponse = Http::response(null, 201);
+        Http::fake(['api.brevo.com/*' => fn () => $this->brevoResponse]);
+
+        $this->formShownAgo = fn (int $seconds): string => Crypt::encryptString((string) (now()->getTimestamp() - $seconds));
+    });
+
+    test('sends the contact to Brevo with double opt-in and the proof of consent', function () {
+        $this->post(route('waitlist.store'), [
+            'email' => 'titolare@example.com',
+            'consent' => '1',
+            'token' => ($this->formShownAgo)(10),
+        ])->assertRedirect(url('/').'#lista-attesa')->assertSessionHas('waitlist_status');
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation'
+            && $request->hasHeader('api-key', 'chiave-di-prova')
+            && $request['email'] === 'titolare@example.com'
+            && $request['includeListIds'] === [7]
+            && $request['templateId'] === 9
+            && $request['redirectionUrl'] === 'https://example.com/confermata'
+            && $request['attributes']['FONTE'] === 'igienflow-home'
+            && $request['attributes']['CONSENSO_VERSIONE'] === config('demo.waitlist.consent_version')
+            && isset($request['attributes']['CONSENSO_DATA'], $request['attributes']['IP_ISCRIZIONE']));
+    });
+
+    test('requires consent and a valid email', function () {
+        $this->post(route('waitlist.store'), ['email' => 'non-una-email', 'token' => ($this->formShownAgo)(10)])
+            ->assertSessionHasErrors(['email', 'consent'], null, 'waitlist');
+
+        Http::assertNothingSent();
+    });
+
+    test('pretends to succeed for bots without contacting Brevo', function () {
+        $this->post(route('waitlist.store'), ['email' => 'bot@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10), 'website' => 'spam'])
+            ->assertSessionHas('waitlist_status');
+        $this->post(route('waitlist.store'), ['email' => 'bot@example.com', 'consent' => '1', 'token' => 'falsificato'])
+            ->assertSessionHas('waitlist_status');
+
+        Http::assertNothingSent();
+    });
+
+    test('asks to retry when the form is sent too quickly', function () {
+        $this->post(route('waitlist.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(0)])
+            ->assertSessionHasErrors(['email'], null, 'waitlist');
+
+        Http::assertNothingSent();
+    });
+
+    test('shows an error when Brevo refuses the contact', function () {
+        $this->brevoResponse = Http::response(['code' => 'invalid_parameter'], 400);
+
+        $this->post(route('waitlist.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10)])
+            ->assertSessionHasErrors(['email'], null, 'waitlist')
+            ->assertSessionMissing('waitlist_status');
+    });
+
+    test('is not available when the waitlist is not configured', function () {
+        config(['demo.waitlist.enabled' => false]);
+
+        $this->post(route('waitlist.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10)])
+            ->assertNotFound();
+    });
 });
 
 test('the privacy page shows the configured controller', function () {
@@ -185,7 +280,7 @@ test('read only companies see the demo message and the deletion date', function 
     $this->actingAs($owner)
         ->from(route('activities.create'))
         ->post(route('activities.store'), ['name' => 'Nuova'])
-        ->assertSessionHas('warning', fn (string $message) => str_contains($message, 'progetto dimostrativo'));
+        ->assertSessionHas('warning', fn (string $message) => str_contains($message, 'La prova gratuita è terminata'));
 
     $this->actingAs($owner)->get(route('dashboard'))
         ->assertOk()

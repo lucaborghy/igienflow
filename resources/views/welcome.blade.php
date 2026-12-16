@@ -59,7 +59,7 @@
                     <a href="#funzioni" class="hover:text-white">{{ __('Funzioni') }}</a>
                     <a href="#come-funziona" class="hover:text-white">{{ __('Come funziona') }}</a>
                     @if (config('demo.enabled'))
-                        <a href="#progetto" class="hover:text-white">{{ __('Il progetto') }}</a>
+                        <a href="#progetto" class="hover:text-white">{{ __('Anteprima') }}</a>
                     @else
                         <a href="#prezzi" class="hover:text-white">{{ __('Prezzi') }}</a>
                     @endif
@@ -188,19 +188,22 @@
             </section>
 
             @if (config('demo.enabled'))
-                {{-- Progetto dimostrativo: al posto dei prezzi --}}
+                {{-- Anteprima: al posto dei prezzi --}}
                 <section id="progetto" aria-labelledby="progetto-title" class="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 lg:py-28">
                     <div class="grid items-center gap-10 rounded-3xl bg-night p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]">
                         <div>
-                            <p class="text-sm font-semibold uppercase tracking-wider text-accent-300">{{ __('Il progetto') }}</p>
-                            <h2 id="progetto-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Un caso studio, provabile dal vivo') }}</h2>
-                            <p class="mt-4 text-lg leading-relaxed text-slate-300">{{ __(':brand è un progetto dimostrativo: un gestionale SaaS multi-tenant in Laravel, progettato e sviluppato da zero. Non ci sono abbonamenti né pagamenti: entra con un accesso demo oppure registra un\'impresa di prova.', ['brand' => $brand]) }}</p>
+                            <p class="text-sm font-semibold uppercase tracking-wider text-accent-300">{{ __('Anteprima') }}</p>
+                            <h2 id="progetto-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Provalo dal vivo, gratis e senza impegno') }}</h2>
+                            <p class="mt-4 text-lg leading-relaxed text-slate-300">{{ __(':brand è in anteprima: entra con un accesso demo oppure registra un\'impresa di prova e usalo per :days giorni con dati di esempio. Non ti chiediamo dati di pagamento.', ['brand' => $brand, 'days' => $trialDays]) }}</p>
+                            <p class="mt-3 text-sm leading-relaxed text-slate-400">{{ __('Alla fine della prova l\'account resta consultabile in sola lettura per altri :retention giorni, poi i dati vengono cancellati.', ['retention' => config('demo.retention_days')]) }}</p>
+                            <h3 class="mt-8 font-display text-lg font-semibold">{{ __('Chi c\'è dietro :brand', ['brand' => $brand]) }}</h3>
+                            <p class="mt-2 text-sm leading-relaxed text-slate-300">{{ __(':brand è progettato e sviluppato da Luca Borghese, web developer freelance da 10 anni, che segue di persona prova, configurazione e assistenza.', ['brand' => $brand]) }} <a href="https://lucaborghese.it" class="font-semibold text-accent-300 hover:text-white" rel="noopener" target="_blank">lucaborghese.it</a></p>
                         </div>
                         <div class="flex flex-col gap-3 rounded-2xl bg-white/5 p-6 ring-1 ring-white/15">
-                            <a href="{{ route('login') }}" class="inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent-500 text-base font-semibold text-night hover:bg-accent-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">{{ __('Entra con un accesso demo') }}</a>
                             @if (Route::has('register'))
-                                <a href="{{ route('register') }}" class="inline-flex h-12 w-full items-center justify-center rounded-xl text-base font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">{{ __('Registra un\'impresa di prova') }}</a>
+                                <a href="{{ route('register') }}" class="inline-flex h-12 w-full items-center justify-center rounded-xl bg-accent-500 text-base font-semibold text-night hover:bg-accent-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">{{ __('Prova gratis per :days giorni', ['days' => $trialDays]) }}</a>
                             @endif
+                            <a href="{{ route('login') }}" class="inline-flex h-12 w-full items-center justify-center rounded-xl text-base font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">{{ __('Entra con un accesso demo') }}</a>
                             @if (config('demo.repository_url') || config('demo.case_study_url'))
                                 <div class="mt-2 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-accent-300">
                                     @if (config('demo.repository_url'))
@@ -239,6 +242,62 @@
                 </div>
             </section>
             @endif
+
+            @if (config('demo.waitlist.enabled'))
+                {{-- Lista d'attesa della versione completa --}}
+                <section id="lista-attesa" aria-labelledby="lista-attesa-title" class="relative scroll-mt-8 overflow-hidden border-t border-slate-200 bg-white">
+                    <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1.2fr_1fr] lg:py-28">
+                        <div>
+                            <p class="text-sm font-semibold uppercase tracking-wider text-emerald-700">{{ __('Lista d\'attesa') }}</p>
+                            <h2 id="lista-attesa-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('La versione completa è in arrivo') }}</h2>
+                            <p class="mt-4 text-lg leading-relaxed text-slate-600">{{ __('Con la vista per gli operatori sul telefono e il consuntivo delle ore svolte. Iscriviti alla lista d\'attesa per usarla tra i primi, a condizioni riservate.') }}</p>
+                        </div>
+                        <div class="rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
+                            <ul class="flex flex-col gap-3 text-sm text-slate-700">
+                                @foreach ([__('Canone bloccato al prezzo di lancio per il primo anno'), __('Attivazione scontata, con configurazione e caricamento dei dati inclusi'), __('Puoi indicare tu quali funzioni sviluppare per prime'), __('Nessun impegno: ti scriviamo solo per l\'apertura e per chiederti qualche parere')] as $benefit)
+                                    <li class="flex items-start gap-2.5">
+                                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                                        {{ $benefit }}
+                                    </li>
+                                @endforeach
+                            </ul>
+
+                            @if (session('waitlist_status'))
+                                <p class="mt-6 rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200" role="status">{{ session('waitlist_status') }}</p>
+                            @else
+                                <form method="POST" action="{{ route('waitlist.store') }}" class="mt-6 flex flex-col gap-3" novalidate>
+                                    @csrf
+                                    <input type="hidden" name="token" value="{{ App\Http\Controllers\WaitlistController::formToken() }}">
+
+                                    {{-- Honeypot: invisibile alle persone, i bot lo compilano --}}
+                                    <div class="absolute -left-[9999px]" aria-hidden="true">
+                                        <label>{{ __('Non compilare questo campo') }}
+                                            <input type="text" name="website" tabindex="-1" autocomplete="off">
+                                        </label>
+                                    </div>
+
+                                    <div>
+                                        <label for="waitlist-email" class="sr-only">{{ __('Indirizzo email') }}</label>
+                                        <x-text-input id="waitlist-email" type="email" name="email" :value="old('email')" required maxlength="254" autocomplete="email" :placeholder="__('La tua email')" class="h-12 w-full" />
+                                        <x-input-error :messages="$errors->waitlist->get('email')" class="mt-2" />
+                                    </div>
+
+                                    <div>
+                                        <label for="waitlist-consent" class="inline-flex items-start gap-3">
+                                            <input id="waitlist-consent" type="checkbox" name="consent" value="1" @checked(old('consent')) required
+                                                   class="mt-0.5 h-5 w-5 shrink-0 rounded-md border-slate-300 text-accent-500 shadow-sm focus:ring-accent-500">
+                                            <span class="text-sm text-slate-600">{{ __('Voglio ricevere via email le comunicazioni sull\'apertura di :brand e le condizioni riservate agli iscritti. Ho letto l\'', ['brand' => $brand]) }}<a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('informativa privacy') }}</a>{{ __('. Posso cancellarmi in qualsiasi momento.') }}</span>
+                                        </label>
+                                        <x-input-error :messages="$errors->waitlist->get('consent')" class="mt-2" />
+                                    </div>
+
+                                    <button type="submit" class="inline-flex h-12 w-full items-center justify-center rounded-xl bg-night text-base font-semibold text-white hover:bg-night-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">{{ __('Iscriviti alla lista d\'attesa') }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                </section>
+            @endif
         </main>
 
         <footer class="border-t border-slate-200">
@@ -249,7 +308,7 @@
                         <a href="{{ route('login') }}" class="hover:text-night">{{ __('Accedi') }}</a>
                     @endif
                     @if (Route::has('register'))
-                        <a href="{{ route('register') }}" class="hover:text-night">{{ __('Registra la tua impresa') }}</a>
+                        <a href="{{ route('register') }}" class="hover:text-night">{{ __('Prova gratis') }}</a>
                     @endif
                     <a href="{{ route('privacy') }}" class="hover:text-night">{{ __('Privacy') }}</a>
                 </nav>

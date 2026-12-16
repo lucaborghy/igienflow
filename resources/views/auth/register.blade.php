@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <x-slot name="title">{{ __('Registra la tua impresa') }}</x-slot>
+    <x-slot name="title">{{ config('demo.enabled') ? __('Registra un\'impresa di prova') : __('Registra la tua impresa') }}</x-slot>
     <x-slot name="subtitle">{{ __(':days giorni di prova gratuita con tutte le funzioni incluse.', ['days' => App\Tenancy\RegisterTenant::TRIAL_DAYS]) }}</x-slot>
 
     <form method="POST" action="{{ route('register') }}" class="flex flex-col gap-8">
@@ -28,7 +28,7 @@
                        class="mt-0.5 h-5 w-5 shrink-0 rounded-md border-slate-300 text-accent-500 shadow-sm focus:ring-accent-500">
                 <span class="text-sm text-night-700">
                     @if (config('demo.enabled'))
-                        {{ __('Ho letto l\'') }}<a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('informativa privacy') }}</a>{{ __(' e so che igienflow è un progetto dimostrativo: la prova dura :days giorni, poi i dati restano in sola lettura e vengono cancellati dopo altri :retention giorni.', ['days' => App\Tenancy\RegisterTenant::TRIAL_DAYS, 'retention' => config('demo.retention_days')]) }}
+                        {{ __('Ho letto l\'') }}<a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('informativa privacy') }}</a>{{ __(' e so che Igienflow è in anteprima: la prova dura :days giorni, poi i dati restano in sola lettura e vengono cancellati dopo altri :retention giorni.', ['days' => App\Tenancy\RegisterTenant::TRIAL_DAYS, 'retention' => config('demo.retention_days')]) }}
                     @else
                         {{ __('Accetto i termini del servizio e l\'accordo sul trattamento dei dati (art. 28 GDPR).') }}
                         <a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('Informativa privacy') }}</a>

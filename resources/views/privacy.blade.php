@@ -8,6 +8,7 @@
     $hosting = config('demo.privacy_hosting') ? e(config('demo.privacy_hosting')) : $missing('fornitore di hosting');
     $trialDays = App\Tenancy\RegisterTenant::TRIAL_DAYS;
     $retentionDays = config('demo.retention_days');
+    $waitlist = config('demo.waitlist.enabled');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -34,12 +35,12 @@
 
         <main class="mx-auto max-w-3xl px-5 py-12 sm:px-8">
             <h1 class="font-display text-3xl font-bold tracking-tight">{{ __('Informativa privacy') }}</h1>
-            <p class="mt-2 text-sm text-slate-500">{{ __('Ultimo aggiornamento: 8 dicembre 2026') }}</p>
+            <p class="mt-2 text-sm text-slate-500">{{ __('Ultimo aggiornamento: 16 dicembre 2026') }}</p>
 
             <div class="mt-8 flex flex-col gap-8 text-[15px] leading-relaxed text-slate-700">
                 <section>
-                    <h2 class="font-display text-xl font-semibold text-night">1. {{ __('Un progetto dimostrativo') }}</h2>
-                    <p class="mt-2">{{ __(':brand è un progetto di portfolio pubblicato a scopo dimostrativo. Non è un servizio commerciale: non ci sono abbonamenti né pagamenti. Ti chiediamo di inserire solo dati inventati, in particolare per clienti, sedi e dipendenti.', ['brand' => $brand]) }}</p>
+                    <h2 class="font-display text-xl font-semibold text-night">1. {{ __('Un servizio in anteprima') }}</h2>
+                    <p class="mt-2">{{ __(':brand è in anteprima: puoi provarlo gratis per :days giorni, senza abbonamenti né pagamenti. Poiché non è ancora la versione definitiva, ti chiediamo di inserire solo dati di esempio, in particolare per clienti, sedi e dipendenti.', ['brand' => $brand, 'days' => $trialDays]) }}</p>
                 </section>
 
                 <section>
@@ -53,26 +54,40 @@
                         <li>{{ __('Dati della registrazione: ragione sociale e partita IVA dell\'impresa, nome, cognome ed email del titolare, password (conservata solo in forma cifrata).') }}</li>
                         <li>{{ __('Dati inseriti nell\'applicazione: clienti, sedi, dipendenti, squadre, contratti e interventi, compresi gli indirizzi email dei dipendenti invitati.') }}</li>
                         <li>{{ __('Dati tecnici: indirizzo IP e informazioni sulle richieste registrate nei log del server, necessari per la sicurezza.') }}</li>
+                        @if ($waitlist)
+                            <li>{{ __('Lista d\'attesa: l\'indirizzo email che inserisci, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato, come prova dell\'iscrizione.') }}</li>
+                        @endif
                     </ul>
                 </section>
 
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">4. {{ __('Perché e su quale base') }}</h2>
                     <ul class="mt-2 list-disc space-y-1 ps-5">
-                        <li>{{ __('Permetterti di usare la versione dimostrativa che hai richiesto registrandoti (art. 6, par. 1, lett. b del GDPR).') }}</li>
+                        <li>{{ __('Permetterti di usare la prova di :brand che hai richiesto registrandoti (art. 6, par. 1, lett. b del GDPR).', ['brand' => $brand]) }}</li>
                         <li>{{ __('Proteggere il servizio da abusi e accessi non autorizzati (legittimo interesse, art. 6, par. 1, lett. f).') }}</li>
+                        @if ($waitlist)
+                            <li>{{ __('Se ti iscrivi alla lista d\'attesa, inviarti le comunicazioni sull\'apertura della versione completa e le condizioni riservate agli iscritti (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
+                        @endif
                     </ul>
-                    <p class="mt-2">{{ __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
+                    <p class="mt-2">{{ $waitlist ? __('Oltre alla lista d\'attesa, non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') : __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
                 </section>
 
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">5. {{ __('Per quanto tempo') }}</h2>
-                    <p class="mt-2">{{ __('La prova dura :days giorni. Alla scadenza l\'impresa passa in sola lettura per altri :retention giorni, poi impresa, utenti e tutti i dati inseriti vengono cancellati automaticamente. Puoi chiedere la cancellazione anticipata in qualsiasi momento. Gli accessi demo condivisi vengono riportati allo stato iniziale ogni notte. I log tecnici sono conservati per il tempo necessario alla sicurezza.', ['days' => $trialDays, 'retention' => $retentionDays]) }}</p>
+                    <p class="mt-2">{{ __('La prova dura :days giorni. Alla scadenza l\'impresa passa in sola lettura per altri :retention giorni, poi impresa, utenti e tutti i dati inseriti vengono cancellati automaticamente. Puoi chiedere la cancellazione anticipata in qualsiasi momento. Gli accessi demo condivisi vengono riportati allo stato iniziale ogni notte. I log tecnici sono conservati per il tempo necessario alla sicurezza.', ['days' => $trialDays, 'retention' => $retentionDays]) }}
+                        @if ($waitlist)
+                            {{ __('I dati della lista d\'attesa restano finché non ti cancelli o revochi il consenso.') }}
+                        @endif
+                    </p>
                 </section>
 
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">6. {{ __('Chi tratta i dati per nostro conto') }}</h2>
-                    <p class="mt-2">{!! __('Il fornitore di hosting (:hosting) e il servizio di invio delle email, che agiscono come responsabili del trattamento. I caratteri tipografici sono serviti da Bunny Fonts, senza cookie né tracciamento.', ['hosting' => $hosting]) !!}</p>
+                    <p class="mt-2">{!! __('Il fornitore di hosting (:hosting) e il servizio di invio delle email, che agiscono come responsabili del trattamento. I caratteri tipografici sono serviti da Bunny Fonts, senza cookie né tracciamento.', ['hosting' => $hosting]) !!}
+                        @if ($waitlist)
+                            {{ __('Gli iscritti alla lista d\'attesa sono gestiti con Brevo (Sendinblue SAS, Francia), anch\'esso responsabile del trattamento.') }}
+                        @endif
+                    </p>
                 </section>
 
                 <section>
