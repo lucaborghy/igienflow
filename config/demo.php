@@ -55,6 +55,20 @@ return [
         'max_seconds' => 6 * 3600,
     ],
 
+    // Lista Brevo per chi si registra alla prova e spunta la casella facoltativa di consenso
+    // (doppio opt-in). Si attiva quando la chiave API di Brevo è configurata.
+    'trial_list' => [
+        'enabled' => filled(env('BREVO_API_KEY')) && filled(env('BREVO_TRIAL_LIST_ID', 8)) && filled(env('BREVO_TRIAL_DOI_TEMPLATE_ID', 8)),
+        'list_id' => (int) env('BREVO_TRIAL_LIST_ID', 8),
+        'doi_template_id' => (int) env('BREVO_TRIAL_DOI_TEMPLATE_ID', 8),
+        // Pagina su cui atterra chi clicca il link di conferma (se vuoto, la home).
+        'redirect_url' => env('BREVO_TRIAL_REDIRECT_URL'),
+        'source' => 'igienflow-registrazione',
+        // Cambiala ogni volta che modifichi il testo della casella di consenso, e conserva ogni versione.
+        'consent_version' => '2026-12',
+        'save_ip' => true,
+    ],
+
     // Titolare del trattamento indicato nell'informativa privacy.
     'privacy_controller' => env('PRIVACY_CONTROLLER_NAME'),
     'privacy_email' => env('PRIVACY_CONTACT_EMAIL'),

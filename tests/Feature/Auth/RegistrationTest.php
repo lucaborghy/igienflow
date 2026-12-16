@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\SeedDefaultActivities;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -78,4 +79,49 @@ test('registration requires a valid vat number', function () {
 
     $response->assertSessionHasErrors('vat_number');
     expect(Tenant::count())->toBe(0);
+});
+
+describe('optional email updates at registration', function () {
+    beforeEach(function () {
+        config([
+            'demo.trial_list.enabled' => true,
+            'demo.trial_list.list_id' => 8,
+            'demo.trial_list.doi_template_id' => 8,
+            'services.brevo.key' => 'chiave-di-prova',
+        ]);
+
+        // Risposta di Brevo letta a ogni richiesta: un test può cambiarla prima di registrarsi.
+        $this->brevoResponse = Http::response(null, 201);
+        Http::fake(['api.brevo.com/*' => fn () => $this->brevoResponse]);
+    });
+
+    test('the owner who ticks the box is sent to the Brevo trial list with double opt-in', function () {
+        $this->get('/register')->assertOk()->assertSee('name="marketing_consent"', false);
+
+        $this->post('/register', registrationData(['marketing_consent' => '1']))
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        Http::assertSent(fn ($request) => $request->url() === 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation'
+            && $request->hasHeader('api-key', 'chiave-di-prova')
+            && $request['email'] === 'test@example.com'
+            && $request['includeListIds'] === [8]
+            && $request['templateId'] === 8
+            && $request['attributes']['FONTE'] === 'igienflow-registrazione'
+            && $request['attributes']['CONSENSO_VERSIONE'] === config('demo.trial_list.consent_version'));
+    });
+
+    test('the owner who does not tick the box is not sent to Brevo', function () {
+        $this->post('/register', registrationData())->assertRedirect(route('dashboard', absolute: false));
+
+        Http::assertNothingSent();
+    });
+
+    test('a Brevo error does not block the registration', function () {
+        $this->brevoResponse = Http::response(['code' => 'invalid_parameter'], 400);
+
+        $this->post('/register', registrationData(['marketing_consent' => '1']))
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        expect(User::where('email', 'test@example.com')->exists())->toBeTrue();
+    });
 });

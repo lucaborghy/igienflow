@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use DateTimeZone;
+use App\Http\Integrations\BrevoDoubleOptIn;
 use Illuminate\Contracts\Encryption\DecryptException;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -22,9 +19,7 @@ use Illuminate\Support\Facades\Validator;
  */
 class WaitlistController extends Controller
 {
-    private const BREVO_DOUBLE_OPT_IN_URL = 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation';
-
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request, BrevoDoubleOptIn $brevo): RedirectResponse
     {
         abort_unless(config('demo.waitlist.enabled'), 404);
 
@@ -59,7 +54,10 @@ class WaitlistController extends Controller
             return redirect()->to(url('/').'#lista-attesa')->withErrors($validator, 'waitlist')->withInput();
         }
 
-        if (! $this->sendToBrevo($validator->validated()['email'], (string) $request->ip())) {
+        $list = config('demo.waitlist');
+        $list['redirect_url'] = $list['redirect_url'] ?: url('/');
+
+        if (! $brevo->subscribe($validator->validated()['email'], $list, $request->ip())) {
             return $this->failed(__('Iscrizione non riuscita, riprova più tardi.'));
         }
 
@@ -83,44 +81,6 @@ class WaitlistController extends Controller
         }
 
         return ctype_digit($shownAt) ? now()->getTimestamp() - (int) $shownAt : null;
-    }
-
-    private function sendToBrevo(string $email, string $ip): bool
-    {
-        $attributes = [
-            'FONTE' => config('demo.waitlist.source'),
-            'CONSENSO_VERSIONE' => config('demo.waitlist.consent_version'),
-            'CONSENSO_DATA' => now()->setTimezone(new DateTimeZone('Europe/Rome'))->format('Y-m-d H:i:s T'),
-        ];
-
-        if (config('demo.waitlist.save_ip')) {
-            $attributes['IP_ISCRIZIONE'] = $ip;
-        }
-
-        try {
-            $response = Http::withHeaders(['api-key' => config('services.brevo.key')])
-                ->acceptJson()
-                ->timeout(10)
-                ->post(self::BREVO_DOUBLE_OPT_IN_URL, [
-                    'email' => $email,
-                    'includeListIds' => [config('demo.waitlist.list_id')],
-                    'templateId' => config('demo.waitlist.doi_template_id'),
-                    'redirectionUrl' => config('demo.waitlist.redirect_url') ?: url('/'),
-                    'attributes' => $attributes,
-                ]);
-        } catch (ConnectionException $exception) {
-            Log::error('Lista d\'attesa Brevo: '.$exception->getMessage());
-
-            return false;
-        }
-
-        if ($response->failed()) {
-            Log::error('Lista d\'attesa Brevo: HTTP '.$response->status().' '.$response->body());
-
-            return false;
-        }
-
-        return true;
     }
 
     private function succeeded(): RedirectResponse

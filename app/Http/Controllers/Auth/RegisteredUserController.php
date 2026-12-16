@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Integrations\BrevoDoubleOptIn;
 use App\Models\User;
 use App\Tenancy\RegisterTenant;
 use Illuminate\Auth\Events\Registered;
@@ -24,11 +25,13 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Registra una nuova impresa (tenant in prova) con il suo titolare.
+     * Registra una nuova impresa (tenant in prova) con il suo titolare. Se il titolare
+     * spunta la casella facoltativa, la sua email va alla lista Brevo della prova (doppio opt-in):
+     * un errore di Brevo viene registrato nei log ma non blocca la registrazione.
      *
      * @throws ValidationException
      */
-    public function store(Request $request, RegisterTenant $registerTenant): RedirectResponse
+    public function store(Request $request, RegisterTenant $registerTenant, BrevoDoubleOptIn $brevo): RedirectResponse
     {
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'max:255'],
@@ -37,12 +40,20 @@ class RegisteredUserController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'terms' => ['accepted'],
+            'marketing_consent' => ['nullable', 'boolean'],
         ], [
             'vat_number.regex' => __('La partita IVA deve contenere 11 cifre.'),
             'terms.accepted' => __('Per registrarti devi accettare i termini del servizio e l\'accordo sul trattamento dei dati.'),
         ]);
 
         $user = $registerTenant->handle($validated);
+
+        if (config('demo.trial_list.enabled') && $request->boolean('marketing_consent')) {
+            $list = config('demo.trial_list');
+            $list['redirect_url'] = $list['redirect_url'] ?: url('/');
+
+            $brevo->subscribe($user->email, $list, $request->ip());
+        }
 
         event(new Registered($user));
 

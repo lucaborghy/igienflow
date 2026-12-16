@@ -9,6 +9,7 @@
     $trialDays = App\Tenancy\RegisterTenant::TRIAL_DAYS;
     $retentionDays = config('demo.retention_days');
     $waitlist = config('demo.waitlist.enabled');
+    $trialList = config('demo.trial_list.enabled');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -57,6 +58,9 @@
                         @if ($waitlist)
                             <li>{{ __('Lista d\'attesa: l\'indirizzo email che inserisci, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato, come prova dell\'iscrizione.') }}</li>
                         @endif
+                        @if ($trialList)
+                            <li>{{ __('Aggiornamenti via email, se alla registrazione spunti la casella facoltativa: l\'email del titolare, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato.') }}</li>
+                        @endif
                     </ul>
                 </section>
 
@@ -65,18 +69,21 @@
                     <ul class="mt-2 list-disc space-y-1 ps-5">
                         <li>{{ __('Permetterti di usare la prova di :brand che hai richiesto registrandoti (art. 6, par. 1, lett. b del GDPR).', ['brand' => $brand]) }}</li>
                         <li>{{ __('Proteggere il servizio da abusi e accessi non autorizzati (legittimo interesse, art. 6, par. 1, lett. f).') }}</li>
+                        @if ($trialList)
+                            <li>{{ __('Se alla registrazione scegli di riceverli, inviarti consigli per usare :brand, le novità e le condizioni riservate per la versione completa (consenso, art. 6, par. 1, lett. a). Il consenso è facoltativo, non condiziona la prova e puoi revocarlo in qualsiasi momento con il link presente in ogni email.', ['brand' => $brand]) }}</li>
+                        @endif
                         @if ($waitlist)
                             <li>{{ __('Se ti iscrivi alla lista d\'attesa, inviarti le comunicazioni sull\'apertura della versione completa e le condizioni riservate agli iscritti (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
                         @endif
                     </ul>
-                    <p class="mt-2">{{ $waitlist ? __('Oltre alla lista d\'attesa, non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') : __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
+                    <p class="mt-2">{{ ($waitlist || $trialList) ? __('Oltre alle comunicazioni via email a cui ti iscrivi, non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') : __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
                 </section>
 
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">5. {{ __('Per quanto tempo') }}</h2>
                     <p class="mt-2">{{ __('La prova dura :days giorni. Alla scadenza l\'impresa passa in sola lettura per altri :retention giorni, poi impresa, utenti e tutti i dati inseriti vengono cancellati automaticamente. Puoi chiedere la cancellazione anticipata in qualsiasi momento. Gli accessi demo condivisi vengono riportati allo stato iniziale ogni notte. I log tecnici sono conservati per il tempo necessario alla sicurezza.', ['days' => $trialDays, 'retention' => $retentionDays]) }}
-                        @if ($waitlist)
-                            {{ __('I dati della lista d\'attesa restano finché non ti cancelli o revochi il consenso.') }}
+                        @if ($waitlist || $trialList)
+                            {{ __('I dati delle liste email restano finché non ti cancelli o revochi il consenso.') }}
                         @endif
                     </p>
                 </section>
@@ -84,8 +91,8 @@
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">6. {{ __('Chi tratta i dati per nostro conto') }}</h2>
                     <p class="mt-2">{!! __('Il fornitore di hosting (:hosting) e il servizio di invio delle email, che agiscono come responsabili del trattamento. I caratteri tipografici sono serviti da Bunny Fonts, senza cookie né tracciamento.', ['hosting' => $hosting]) !!}
-                        @if ($waitlist)
-                            {{ __('Gli iscritti alla lista d\'attesa sono gestiti con Brevo (Sendinblue SAS, Francia), anch\'esso responsabile del trattamento.') }}
+                        @if ($waitlist || $trialList)
+                            {{ __('Gli iscritti alle liste email sono gestiti con Brevo (Sendinblue SAS, Francia), anch\'esso responsabile del trattamento.') }}
                         @endif
                     </p>
                 </section>

@@ -38,6 +38,17 @@
             <x-input-error :messages="$errors->get('terms')" class="mt-2" />
         </div>
 
+        @if (config('demo.trial_list.enabled'))
+            {{-- Facoltativa e non preselezionata: chi non la spunta si registra lo stesso. --}}
+            <div>
+                <label for="marketing_consent" class="inline-flex items-start gap-3">
+                    <input id="marketing_consent" type="checkbox" name="marketing_consent" value="1" @checked(old('marketing_consent'))
+                           class="mt-0.5 h-5 w-5 shrink-0 rounded-md border-slate-300 text-accent-500 shadow-sm focus:ring-accent-500">
+                    <span class="text-sm text-night-700">{{ __('Facoltativo: voglio ricevere via email consigli per usare Igienflow, le novità e le condizioni riservate per la versione completa. Ti chiederemo di confermare l\'iscrizione e potrai cancellarti in qualsiasi momento.') }}</span>
+                </label>
+            </div>
+        @endif
+
         <x-primary-button class="w-full">{{ __('Inizia la prova gratuita') }}</x-primary-button>
     </form>
 
