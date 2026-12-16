@@ -254,7 +254,7 @@
                         </div>
                         <div class="rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
                             <ul class="flex flex-col gap-3 text-sm text-slate-700">
-                                @foreach ([__('Canone bloccato al prezzo di lancio per il primo anno'), __('Attivazione scontata, con configurazione e caricamento dei dati inclusi'), __('Puoi indicare tu quali funzioni sviluppare per prime'), __('Nessun impegno: ti scriviamo solo per l\'apertura e per chiederti qualche parere')] as $benefit)
+                                @foreach ([__('Canone bloccato per 12 mesi, senza aumenti di prezzo'), __('Attivazione al 50%, con configurazione e caricamento dei dati inclusi'), __('Puoi indicare tu quali funzioni sviluppare per prime'), __('Nessun impegno: le condizioni valgono se attivi entro 30 giorni dall\'apertura')] as $benefit)
                                     <li class="flex items-start gap-2.5">
                                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                                         {{ $benefit }}
