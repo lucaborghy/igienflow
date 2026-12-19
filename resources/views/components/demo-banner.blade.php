@@ -4,8 +4,8 @@
         <span class="font-semibold">{{ __('Igienflow è in anteprima') }}</span>
         · {{ __('provalo gratis per 30 giorni con dati di esempio, non usare dati reali di persone o aziende.') }}
         @if (config('demo.waitlist.enabled'))
-            {{ __('La versione completa è in arrivo:') }}
-            <a href="{{ url('/') }}#lista-attesa" class="font-semibold underline hover:no-underline">{{ __('iscriviti alla lista d\'attesa') }}</a>
+            {{ __('Ti serve un gestionale su misura?') }}
+            <a href="{{ url('/') }}#su-misura" class="font-semibold underline hover:no-underline">{{ __('Parliamone') }}</a>
         @endif
     </div>
 @endif

@@ -147,20 +147,20 @@ test('the login page shows the demo accounts only in demo mode', function () {
 
 test('the demo banner links to the waitlist only when it is configured', function () {
     config(['demo.enabled' => true, 'demo.waitlist.enabled' => false]);
-    $this->get(route('login'))->assertOk()->assertDontSee('#lista-attesa', false);
+    $this->get(route('login'))->assertOk()->assertDontSee('#su-misura', false);
 
     config(['demo.waitlist.enabled' => true]);
-    $this->get(route('login'))->assertOk()->assertSee('#lista-attesa', false);
+    $this->get(route('login'))->assertOk()->assertSee('#su-misura', false);
 });
 
 test('the home page shows the waitlist form only when it is configured', function () {
     config(['demo.enabled' => true, 'demo.waitlist.enabled' => false]);
-    $this->get('/')->assertOk()->assertDontSee('La versione completa è in arrivo');
+    $this->get('/')->assertOk()->assertDontSee('Ti serve un gestionale costruito sulla tua impresa?');
 
     config(['demo.waitlist.enabled' => true]);
     $this->get('/')
         ->assertOk()
-        ->assertSee('La versione completa è in arrivo')
+        ->assertSee('Ti serve un gestionale costruito sulla tua impresa?')
         ->assertSee(route('waitlist.store'));
 });
 
@@ -186,7 +186,7 @@ describe('waitlist signup', function () {
             'email' => 'titolare@example.com',
             'consent' => '1',
             'token' => ($this->formShownAgo)(10),
-        ])->assertRedirect(url('/').'#lista-attesa')->assertSessionHas('waitlist_status');
+        ])->assertRedirect(url('/').'#su-misura')->assertSessionHas('waitlist_status');
 
         Http::assertSent(fn ($request) => $request->url() === 'https://api.brevo.com/v3/contacts/doubleOptinConfirmation'
             && $request->hasHeader('api-key', 'chiave-di-prova')
@@ -194,7 +194,7 @@ describe('waitlist signup', function () {
             && $request['includeListIds'] === [7]
             && $request['templateId'] === 9
             && $request['redirectionUrl'] === 'https://example.com/confermata'
-            && $request['attributes']['FONTE'] === 'igienflow-home'
+            && $request['attributes']['FONTE'] === config('demo.waitlist.source')
             && $request['attributes']['CONSENSO_VERSIONE'] === config('demo.waitlist.consent_version')
             && isset($request['attributes']['CONSENSO_DATA'], $request['attributes']['IP_ISCRIZIONE']));
     });

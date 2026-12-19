@@ -31,8 +31,8 @@ Route::get('/', function () {
 // Informativa privacy e note sulla versione dimostrativa.
 Route::view('privacy', 'privacy')->name('privacy');
 
-// Iscrizione alla lista d'attesa (Brevo, doppio opt-in): 5 tentativi ogni 10 minuti per IP.
-Route::post('lista-attesa', WaitlistController::class)->middleware('throttle:5,10')->name('waitlist.store');
+// Richiesta di ricontatto per uno sviluppo su misura (Brevo, doppio opt-in): 5 tentativi ogni 10 minuti per IP.
+Route::post('su-misura', WaitlistController::class)->middleware('throttle:5,10')->name('waitlist.store');
 
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

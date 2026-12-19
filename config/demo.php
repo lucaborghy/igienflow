@@ -36,7 +36,7 @@ return [
     'repository_url' => env('DEMO_REPOSITORY_URL'),
     'case_study_url' => env('DEMO_CASE_STUDY_URL'),
 
-    // Lista d'attesa della versione completa: iscrizione dalla home a una lista Brevo con doppio opt-in.
+    // Richieste di sviluppo su misura: iscrizione dalla home a una lista Brevo con doppio opt-in.
     // Si attiva solo quando chiave API, lista e modello di conferma sono configurati.
     'waitlist' => [
         'enabled' => filled(env('BREVO_API_KEY')) && filled(env('BREVO_WAITLIST_LIST_ID')) && filled(env('BREVO_WAITLIST_DOI_TEMPLATE_ID')),
@@ -45,9 +45,9 @@ return [
         // Pagina su cui atterra chi clicca il link di conferma (se vuoto, la home).
         'redirect_url' => env('BREVO_WAITLIST_REDIRECT_URL'),
         // Valore dell'attributo FONTE su Brevo.
-        'source' => 'igienflow-home',
+        'source' => 'igienflow-su-misura',
         // Cambiala ogni volta che modifichi il testo della casella di consenso, e conserva ogni versione.
-        'consent_version' => '2026-12',
+        'consent_version' => '2026-12-19',
         // Salva l'IP del visitatore nell'attributo IP_ISCRIZIONE.
         'save_ip' => true,
         // Trappola temporale: secondi minimi tra la comparsa del modulo e l'invio, e scadenza del modulo.

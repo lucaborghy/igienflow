@@ -244,17 +244,17 @@
             @endif
 
             @if (config('demo.waitlist.enabled'))
-                {{-- Lista d'attesa della versione completa --}}
-                <section id="lista-attesa" aria-labelledby="lista-attesa-title" class="relative scroll-mt-8 overflow-hidden border-t border-slate-200 bg-white">
+                {{-- Richieste di sviluppo su misura (lista Brevo, doppio opt-in) --}}
+                <section id="su-misura" aria-labelledby="su-misura-title" class="relative scroll-mt-8 overflow-hidden border-t border-slate-200 bg-white">
                     <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1.2fr_1fr] lg:py-28">
                         <div>
-                            <p class="text-sm font-semibold uppercase tracking-wider text-emerald-700">{{ __('Lista d\'attesa') }}</p>
-                            <h2 id="lista-attesa-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('La versione completa è in arrivo') }}</h2>
-                            <p class="mt-4 text-lg leading-relaxed text-slate-600">{{ __('Con la vista per gli operatori sul telefono e il consuntivo delle ore svolte. Iscriviti alla lista d\'attesa per usarla tra i primi, a condizioni riservate.') }}</p>
+                            <p class="text-sm font-semibold uppercase tracking-wider text-emerald-700">{{ __('Sviluppo su misura') }}</p>
+                            <h2 id="su-misura-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Ti serve un gestionale costruito sulla tua impresa?') }}</h2>
+                            <p class="mt-4 text-lg leading-relaxed text-slate-600">{{ __('Partendo da :brand posso sviluppare un gestionale con le funzioni, i flussi di lavoro e i documenti che usi davvero. Lascia la tua email e ti ricontatto per capire di cosa hai bisogno.', ['brand' => $brand]) }}</p>
                         </div>
                         <div class="rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
                             <ul class="flex flex-col gap-3 text-sm text-slate-700">
-                                @foreach ([__('Canone bloccato per 12 mesi, senza aumenti di prezzo'), __('Attivazione al 50%, con configurazione e caricamento dei dati inclusi'), __('Puoi indicare tu quali funzioni sviluppare per prime'), __('Nessun impegno: le condizioni valgono se attivi entro 30 giorni dall\'apertura')] as $benefit)
+                                @foreach ([__('Primo confronto gratuito e senza impegno, anche in videochiamata'), __('Funzioni su misura: contratti, turni, consuntivi, report o app per gli operatori'), __('Si parte da una base già funzionante, non da zero'), __('Sviluppo, hosting e assistenza con un unico referente')] as $benefit)
                                     <li class="flex items-start gap-2.5">
                                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                                         {{ $benefit }}
@@ -286,12 +286,12 @@
                                         <label for="waitlist-consent" class="inline-flex items-start gap-3">
                                             <input id="waitlist-consent" type="checkbox" name="consent" value="1" @checked(old('consent')) required
                                                    class="mt-0.5 h-5 w-5 shrink-0 rounded-md border-slate-300 text-accent-500 shadow-sm focus:ring-accent-500">
-                                            <span class="text-sm text-slate-600">{{ __('Voglio ricevere via email le comunicazioni sull\'apertura di :brand e le condizioni riservate agli iscritti. Ho letto l\'', ['brand' => $brand]) }}<a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('informativa privacy') }}</a>{{ __('. Posso cancellarmi in qualsiasi momento.') }}</span>
+                                            <span class="text-sm text-slate-600">{{ __('Voglio essere ricontattato via email per parlare di uno sviluppo su misura e ricevere informazioni su questo servizio. Ho letto l\'') }}<a href="{{ route('privacy') }}" class="font-semibold text-emerald-700 underline hover:text-emerald-800" target="_blank">{{ __('informativa privacy') }}</a>{{ __('. Posso cancellarmi in qualsiasi momento.') }}</span>
                                         </label>
                                         <x-input-error :messages="$errors->waitlist->get('consent')" class="mt-2" />
                                     </div>
 
-                                    <button type="submit" class="inline-flex h-12 w-full items-center justify-center rounded-xl bg-night text-base font-semibold text-white hover:bg-night-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">{{ __('Iscriviti alla lista d\'attesa') }}</button>
+                                    <button type="submit" class="inline-flex h-12 w-full items-center justify-center rounded-xl bg-night text-base font-semibold text-white hover:bg-night-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-300">{{ __('Voglio essere ricontattato') }}</button>
                                 </form>
                             @endif
                         </div>

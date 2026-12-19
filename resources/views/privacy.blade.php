@@ -36,7 +36,7 @@
 
         <main class="mx-auto max-w-3xl px-5 py-12 sm:px-8">
             <h1 class="font-display text-3xl font-bold tracking-tight">{{ __('Informativa privacy') }}</h1>
-            <p class="mt-2 text-sm text-slate-500">{{ __('Ultimo aggiornamento: 16 dicembre 2026') }}</p>
+            <p class="mt-2 text-sm text-slate-500">{{ __('Ultimo aggiornamento: 19 dicembre 2026') }}</p>
 
             <div class="mt-8 flex flex-col gap-8 text-[15px] leading-relaxed text-slate-700">
                 <section>
@@ -56,7 +56,7 @@
                         <li>{{ __('Dati inseriti nell\'applicazione: clienti, sedi, dipendenti, squadre, contratti e interventi, compresi gli indirizzi email dei dipendenti invitati.') }}</li>
                         <li>{{ __('Dati tecnici: indirizzo IP e informazioni sulle richieste registrate nei log del server, necessari per la sicurezza.') }}</li>
                         @if ($waitlist)
-                            <li>{{ __('Lista d\'attesa: l\'indirizzo email che inserisci, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato, come prova dell\'iscrizione.') }}</li>
+                            <li>{{ __('Richieste di sviluppo su misura: l\'indirizzo email che inserisci, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato, come prova del consenso.') }}</li>
                         @endif
                         @if ($trialList)
                             <li>{{ __('Aggiornamenti via email, se alla registrazione spunti la casella facoltativa: l\'email del titolare, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato.') }}</li>
@@ -73,7 +73,7 @@
                             <li>{{ __('Se alla registrazione scegli di riceverli, inviarti consigli per usare :brand, le novità e le condizioni riservate per la versione completa (consenso, art. 6, par. 1, lett. a). Il consenso è facoltativo, non condiziona la prova e puoi revocarlo in qualsiasi momento con il link presente in ogni email.', ['brand' => $brand]) }}</li>
                         @endif
                         @if ($waitlist)
-                            <li>{{ __('Se ti iscrivi alla lista d\'attesa, inviarti le comunicazioni sull\'apertura della versione completa e le condizioni riservate agli iscritti (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
+                            <li>{{ __('Se chiedi di essere ricontattato per uno sviluppo su misura, ricontattarti via email e inviarti informazioni su questo servizio (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
                         @endif
                     </ul>
                     <p class="mt-2">{{ ($waitlist || $trialList) ? __('Oltre alle comunicazioni via email a cui ti iscrivi, non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') : __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>

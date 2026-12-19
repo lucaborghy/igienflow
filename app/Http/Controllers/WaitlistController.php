@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Iscrizione alla lista d'attesa dalla home: il contatto va su Brevo con doppio opt-in.
+ * Richiesta di ricontatto per uno sviluppo su misura dalla home: il contatto va su Brevo con doppio opt-in.
  *
  * Antispam come nel modulo newsletter di lucaborghese.it: honeypot e token mancante o
  * falsificato danno un finto successo, l'invio troppo rapido chiede di riprovare,
@@ -51,7 +51,7 @@ class WaitlistController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return redirect()->to(url('/').'#lista-attesa')->withErrors($validator, 'waitlist')->withInput();
+            return redirect()->to(url('/').'#su-misura')->withErrors($validator, 'waitlist')->withInput();
         }
 
         $list = config('demo.waitlist');
@@ -85,12 +85,12 @@ class WaitlistController extends Controller
 
     private function succeeded(): RedirectResponse
     {
-        return redirect()->to(url('/').'#lista-attesa')
-            ->with('waitlist_status', __('Quasi fatto! Controlla la tua email e clicca sul link per confermare l\'iscrizione.'));
+        return redirect()->to(url('/').'#su-misura')
+            ->with('waitlist_status', __('Quasi fatto! Controlla la tua email e clicca sul link per confermare: poi ti ricontatto io.'));
     }
 
     private function failed(string $message): RedirectResponse
     {
-        return redirect()->to(url('/').'#lista-attesa')->withErrors(['email' => $message], 'waitlist')->withInput();
+        return redirect()->to(url('/').'#su-misura')->withErrors(['email' => $message], 'waitlist')->withInput();
     }
 }
