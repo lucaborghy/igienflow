@@ -18,7 +18,7 @@ beforeEach(function () {
 
     // Risposta di Brevo letta a ogni richiesta: un test può cambiarla prima di inviare il modulo.
     $this->brevoResponse = Http::response(null, 201);
-    Http::fake(['api.brevo.com/*' => fn () => $this->brevoResponse]);
+    Http::fake(['api.brevo.com/*' => fn ($request) => $this->brevoResponse instanceof Closure ? ($this->brevoResponse)($request) : $this->brevoResponse]);
 
     $this->formShownAgo = fn (int $seconds): string => Crypt::encryptString((string) (now()->getTimestamp() - $seconds));
 });
@@ -45,7 +45,8 @@ test('sends the contact to Brevo with double opt-in and the download page as red
         ->assertRedirect(route('template.show'))
         ->assertSessionHas('template_status');
 
-    Http::assertSent(fn ($request) => $request['email'] === 'titolare@example.com'
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'doubleOptinConfirmation')
+        && $request['email'] === 'titolare@example.com'
         && $request['includeListIds'] === [12]
         && $request['templateId'] === 13
         && $request['redirectionUrl'] === route('template.thanks')
@@ -75,6 +76,33 @@ test('shows an error when Brevo refuses the contact', function () {
     $this->post(route('template.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10)])
         ->assertSessionHasErrors(['email'], null, 'template')
         ->assertSessionMissing('template_status');
+});
+
+test('a contact already on Brevo is added to the list at once and goes straight to the download', function () {
+    $this->brevoResponse = fn ($request) => $request->method() === 'GET'
+            ? Http::response(['email' => 'titolare@example.com', 'emailBlacklisted' => false, 'listIds' => [3]], 200)
+            : Http::response(null, 204);
+
+    $this->post(route('template.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10)])
+        ->assertRedirect(route('template.thanks'));
+
+    Http::assertSent(fn ($request) => $request->method() === 'PUT'
+        && str_ends_with($request->url(), '/contacts/titolare%40example.com')
+        && $request['listIds'] === [12]
+        && $request['attributes']['FONTE'] === config('demo.template_list.source'));
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'doubleOptinConfirmation'));
+});
+
+test('a contact who unsubscribed from Brevo goes through double opt-in again', function () {
+    $this->brevoResponse = fn ($request) => $request->method() === 'GET'
+        ? Http::response(['email' => 'titolare@example.com', 'emailBlacklisted' => true, 'listIds' => [3]], 200)
+        : Http::response(null, 201);
+
+    $this->post(route('template.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10)])
+        ->assertRedirect(route('template.show'));
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'doubleOptinConfirmation'));
+    Http::assertNotSent(fn ($request) => $request->method() === 'PUT');
 });
 
 test('the download page links to the file, which exists', function () {

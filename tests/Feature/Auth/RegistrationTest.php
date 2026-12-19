@@ -92,7 +92,7 @@ describe('optional email updates at registration', function () {
 
         // Risposta di Brevo letta a ogni richiesta: un test può cambiarla prima di registrarsi.
         $this->brevoResponse = Http::response(null, 201);
-        Http::fake(['api.brevo.com/*' => fn () => $this->brevoResponse]);
+        Http::fake(['api.brevo.com/*' => fn ($request) => $this->brevoResponse instanceof Closure ? ($this->brevoResponse)($request) : $this->brevoResponse]);
     });
 
     test('the owner who ticks the box is sent to the Brevo trial list with double opt-in', function () {

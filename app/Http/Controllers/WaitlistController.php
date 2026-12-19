@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BrevoSubscription;
 use App\Http\Integrations\BrevoDoubleOptIn;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
@@ -57,8 +58,15 @@ class WaitlistController extends Controller
         $list = config('demo.waitlist');
         $list['redirect_url'] = $list['redirect_url'] ?: url('/');
 
-        if (! $brevo->subscribe($validator->validated()['email'], $list, $request->ip())) {
+        $subscription = $brevo->subscribe($validator->validated()['email'], $list, $request->ip());
+
+        if (! $subscription->succeeded()) {
             return $this->failed(__('Iscrizione non riuscita, riprova più tardi.'));
+        }
+
+        if ($subscription === BrevoSubscription::AddedExisting) {
+            return redirect()->to(url('/').'#su-misura')
+                ->with('waitlist_status', __('Grazie! Ho ricevuto la tua richiesta: ti ricontatto io a breve.'));
         }
 
         return $this->succeeded();

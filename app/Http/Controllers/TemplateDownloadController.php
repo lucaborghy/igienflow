@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BrevoSubscription;
 use App\Http\Integrations\BrevoDoubleOptIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ use Illuminate\View\View;
  * Pagina per scaricare il modello Excel gratuito del calendario degli interventi.
  *
  * L'email va su una lista Brevo con doppio opt-in: chi clicca il link di conferma atterra
- * sulla pagina "grazie" con il file. Antispam come la richiesta di sviluppo su misura.
+ * sulla pagina "grazie" con il file. Chi è già su Brevo viene aggiunto subito alla lista
+ * e va direttamente alla pagina del file. Antispam come la richiesta di sviluppo su misura.
  */
 class TemplateDownloadController extends Controller
 {
@@ -61,8 +63,14 @@ class TemplateDownloadController extends Controller
         $list = config('demo.template_list');
         $list['redirect_url'] = route('template.thanks');
 
-        if (! $brevo->subscribe($validator->validated()['email'], $list, $request->ip())) {
+        $subscription = $brevo->subscribe($validator->validated()['email'], $list, $request->ip());
+
+        if (! $subscription->succeeded()) {
             return $this->failed(__('Invio non riuscito, riprova più tardi.'));
+        }
+
+        if ($subscription === BrevoSubscription::AddedExisting) {
+            return redirect()->route('template.thanks');
         }
 
         return $this->succeeded();

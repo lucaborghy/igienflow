@@ -176,7 +176,7 @@ describe('waitlist signup', function () {
 
         // Risposta di Brevo letta a ogni richiesta: un test può cambiarla prima di inviare il modulo.
         $this->brevoResponse = Http::response(null, 201);
-        Http::fake(['api.brevo.com/*' => fn () => $this->brevoResponse]);
+        Http::fake(['api.brevo.com/*' => fn ($request) => $this->brevoResponse instanceof Closure ? ($this->brevoResponse)($request) : $this->brevoResponse]);
 
         $this->formShownAgo = fn (int $seconds): string => Crypt::encryptString((string) (now()->getTimestamp() - $seconds));
     });
@@ -197,6 +197,19 @@ describe('waitlist signup', function () {
             && $request['attributes']['FONTE'] === config('demo.waitlist.source')
             && $request['attributes']['CONSENSO_VERSIONE'] === config('demo.waitlist.consent_version')
             && isset($request['attributes']['CONSENSO_DATA'], $request['attributes']['IP_ISCRIZIONE']));
+    });
+
+    test('a contact already on Brevo is added to the list without a new confirmation', function () {
+        $this->brevoResponse = fn ($request) => $request->method() === 'GET'
+                ? Http::response(['email' => 'titolare@example.com', 'emailBlacklisted' => false, 'listIds' => [3]], 200)
+                : Http::response(null, 204);
+
+        $this->post(route('waitlist.store'), ['email' => 'titolare@example.com', 'consent' => '1', 'token' => ($this->formShownAgo)(10)])
+            ->assertRedirect(url('/').'#su-misura')
+            ->assertSessionHas('waitlist_status', fn (string $message) => str_contains($message, 'ti ricontatto'));
+
+        Http::assertSent(fn ($request) => $request->method() === 'PUT' && $request['listIds'] === [7]);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'doubleOptinConfirmation'));
     });
 
     test('requires consent and a valid email', function () {
