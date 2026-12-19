@@ -20,6 +20,7 @@ use App\Http\Controllers\InterventionResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TemplateDownloadController;
 use App\Http\Controllers\VisitRuleController;
 use App\Http\Controllers\WaitlistController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,11 @@ Route::view('privacy', 'privacy')->name('privacy');
 
 // Richiesta di ricontatto per uno sviluppo su misura (Brevo, doppio opt-in): 5 tentativi ogni 10 minuti per IP.
 Route::post('su-misura', WaitlistController::class)->middleware('throttle:5,10')->name('waitlist.store');
+
+// Modello Excel gratuito: pagina di iscrizione (Brevo, doppio opt-in) e pagina del download dopo la conferma.
+Route::get('modello-calendario', [TemplateDownloadController::class, 'show'])->name('template.show');
+Route::post('modello-calendario', [TemplateDownloadController::class, 'store'])->middleware('throttle:5,10')->name('template.store');
+Route::get('modello-calendario/grazie', [TemplateDownloadController::class, 'thanks'])->name('template.thanks');
 
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

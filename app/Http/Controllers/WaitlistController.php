@@ -27,7 +27,7 @@ class WaitlistController extends Controller
             return $this->succeeded();
         }
 
-        $secondsSinceFormShown = $this->secondsSinceFormShown((string) $request->input('token'));
+        $secondsSinceFormShown = self::secondsSinceFormShown((string) $request->input('token'));
 
         if ($secondsSinceFormShown === null) {
             return $this->succeeded();
@@ -72,7 +72,10 @@ class WaitlistController extends Controller
         return Crypt::encryptString((string) now()->getTimestamp());
     }
 
-    private function secondsSinceFormShown(string $token): ?int
+    /**
+     * Secondi passati da quando il modulo è stato mostrato; null se il token manca o è falsificato.
+     */
+    public static function secondsSinceFormShown(string $token): ?int
     {
         try {
             $shownAt = Crypt::decryptString($token);

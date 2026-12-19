@@ -10,6 +10,7 @@
     $retentionDays = config('demo.retention_days');
     $waitlist = config('demo.waitlist.enabled');
     $trialList = config('demo.trial_list.enabled');
+    $templateList = config('demo.template_list.enabled');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -58,6 +59,9 @@
                         @if ($waitlist)
                             <li>{{ __('Richieste di sviluppo su misura: l\'indirizzo email che inserisci, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato, come prova del consenso.') }}</li>
                         @endif
+                        @if ($templateList)
+                            <li>{{ __('Modello Excel gratuito: l\'indirizzo email che inserisci per riceverlo, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato.') }}</li>
+                        @endif
                         @if ($trialList)
                             <li>{{ __('Email sullo sviluppo su misura, se alla registrazione spunti la casella facoltativa: l\'email del titolare, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato.') }}</li>
                         @endif
@@ -69,6 +73,9 @@
                     <ul class="mt-2 list-disc space-y-1 ps-5">
                         <li>{{ __('Permetterti di usare la prova di :brand che hai richiesto registrandoti (art. 6, par. 1, lett. b del GDPR).', ['brand' => $brand]) }}</li>
                         <li>{{ __('Proteggere il servizio da abusi e accessi non autorizzati (legittimo interesse, art. 6, par. 1, lett. f).') }}</li>
+                        @if ($templateList)
+                            <li>{{ __('Se chiedi il modello Excel gratuito, inviarti il file e qualche email con consigli e informazioni sui gestionali per imprese di pulizie (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
+                        @endif
                         @if ($trialList)
                             <li>{{ __('Se alla registrazione scegli di riceverle, inviarti via email idee ed esempi sullo sviluppo di gestionali su misura e la proposta di un primo confronto gratuito (consenso, art. 6, par. 1, lett. a). Il consenso è facoltativo, non condiziona la prova e puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
                         @endif
@@ -76,13 +83,13 @@
                             <li>{{ __('Se chiedi di essere ricontattato per uno sviluppo su misura, ricontattarti via email e inviarti informazioni su questo servizio (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
                         @endif
                     </ul>
-                    <p class="mt-2">{{ ($waitlist || $trialList) ? __('Oltre alle comunicazioni via email a cui ti iscrivi, non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') : __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
+                    <p class="mt-2">{{ ($waitlist || $trialList || $templateList) ? __('Oltre alle comunicazioni via email a cui ti iscrivi, non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') : __('Non usiamo i dati per marketing o profilazione e non li cediamo a terzi.') }}</p>
                 </section>
 
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">5. {{ __('Per quanto tempo') }}</h2>
                     <p class="mt-2">{{ __('La prova dura :days giorni. Alla scadenza l\'impresa passa in sola lettura per altri :retention giorni, poi impresa, utenti e tutti i dati inseriti vengono cancellati automaticamente. Puoi chiedere la cancellazione anticipata in qualsiasi momento. Gli accessi demo condivisi vengono riportati allo stato iniziale ogni notte. I log tecnici sono conservati per il tempo necessario alla sicurezza.', ['days' => $trialDays, 'retention' => $retentionDays]) }}
-                        @if ($waitlist || $trialList)
+                        @if ($waitlist || $trialList || $templateList)
                             {{ __('I dati delle liste email restano finché non ti cancelli o revochi il consenso.') }}
                         @endif
                     </p>
@@ -91,7 +98,7 @@
                 <section>
                     <h2 class="font-display text-xl font-semibold text-night">6. {{ __('Chi tratta i dati per nostro conto') }}</h2>
                     <p class="mt-2">{!! __('Il fornitore di hosting (:hosting) e il servizio di invio delle email, che agiscono come responsabili del trattamento. I caratteri tipografici sono serviti da Bunny Fonts, senza cookie né tracciamento.', ['hosting' => $hosting]) !!}
-                        @if ($waitlist || $trialList)
+                        @if ($waitlist || $trialList || $templateList)
                             {{ __('Gli iscritti alle liste email sono gestiti con Brevo (Sendinblue SAS, Francia), anch\'esso responsabile del trattamento.') }}
                         @endif
                     </p>

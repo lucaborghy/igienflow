@@ -55,6 +55,22 @@ return [
         'max_seconds' => 6 * 3600,
     ],
 
+    // Pagina per scaricare il modello Excel gratuito: l'email va su una lista Brevo con doppio opt-in,
+    // chi conferma atterra sulla pagina con il file. Si attiva quando chiave API, lista e modello sono configurati.
+    'template_list' => [
+        'enabled' => filled(env('BREVO_API_KEY')) && filled(env('BREVO_TEMPLATE_LIST_ID')) && filled(env('BREVO_TEMPLATE_DOI_TEMPLATE_ID')),
+        'list_id' => (int) env('BREVO_TEMPLATE_LIST_ID'),
+        'doi_template_id' => (int) env('BREVO_TEMPLATE_DOI_TEMPLATE_ID'),
+        'source' => 'igienflow-modello-excel',
+        // Cambiala ogni volta che modifichi il testo della casella di consenso, e conserva ogni versione.
+        'consent_version' => '2026-12-19',
+        'save_ip' => true,
+        'min_seconds' => 3,
+        'max_seconds' => 6 * 3600,
+        // File scaricabile, dentro public/.
+        'file' => 'downloads/modello-calendario-interventi-pulizie.xlsx',
+    ],
+
     // Lista Brevo per chi si registra alla prova e spunta la casella facoltativa di consenso
     // (doppio opt-in). Si attiva quando la chiave API di Brevo è configurata.
     'trial_list' => [
