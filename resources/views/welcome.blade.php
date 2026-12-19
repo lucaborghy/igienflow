@@ -59,7 +59,7 @@
                     <a href="#funzioni" class="hover:text-white">{{ __('Funzioni') }}</a>
                     <a href="#come-funziona" class="hover:text-white">{{ __('Come funziona') }}</a>
                     @if (config('demo.enabled'))
-                        <a href="#progetto" class="hover:text-white">{{ __('Anteprima') }}</a>
+                        <a href="#progetto" class="hover:text-white">{{ __('Prova la demo') }}</a>
                     @else
                         <a href="#prezzi" class="hover:text-white">{{ __('Prezzi') }}</a>
                     @endif
@@ -188,16 +188,19 @@
             </section>
 
             @if (config('demo.enabled'))
-                {{-- Anteprima: al posto dei prezzi --}}
+                {{-- Prova della demo: al posto dei prezzi --}}
                 <section id="progetto" aria-labelledby="progetto-title" class="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 lg:py-28">
                     <div class="grid items-center gap-10 rounded-3xl bg-night p-8 text-white sm:p-12 lg:grid-cols-[1.3fr_1fr]">
                         <div>
-                            <p class="text-sm font-semibold uppercase tracking-wider text-accent-300">{{ __('Anteprima') }}</p>
+                            <p class="text-sm font-semibold uppercase tracking-wider text-accent-300">{{ __('Prova la demo') }}</p>
                             <h2 id="progetto-title" class="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">{{ __('Provalo dal vivo, gratis e senza impegno') }}</h2>
-                            <p class="mt-4 text-lg leading-relaxed text-slate-300">{{ __(':brand è in anteprima: entra con un accesso demo oppure registra un\'impresa di prova e usalo per :days giorni con dati di esempio. Non ti chiediamo dati di pagamento.', ['brand' => $brand, 'days' => $trialDays]) }}</p>
+                            <p class="mt-4 text-lg leading-relaxed text-slate-300">{{ __('Entra con un accesso demo oppure registra un\'impresa di prova e usa :brand per :days giorni con dati di esempio. Non ti chiediamo dati di pagamento.', ['brand' => $brand, 'days' => $trialDays]) }}</p>
                             <p class="mt-3 text-sm leading-relaxed text-slate-400">{{ __('Alla fine della prova l\'account resta consultabile in sola lettura per altri :retention giorni, poi i dati vengono cancellati.', ['retention' => config('demo.retention_days')]) }}</p>
                             <h3 class="mt-8 font-display text-lg font-semibold">{{ __('Chi c\'è dietro :brand', ['brand' => $brand]) }}</h3>
-                            <p class="mt-2 text-sm leading-relaxed text-slate-300">{{ __(':brand è progettato e sviluppato da Luca Borghese, web developer freelance da 10 anni, che segue di persona prova, configurazione e assistenza.', ['brand' => $brand]) }} <a href="https://lucaborghese.it" class="font-semibold text-accent-300 hover:text-white" rel="noopener" target="_blank">lucaborghese.it</a></p>
+                            <p class="mt-2 text-sm leading-relaxed text-slate-300">{{ __(':brand è progettato e sviluppato da Luca Borghese, web developer freelance da 10 anni, che realizza gestionali su misura per le imprese.', ['brand' => $brand]) }} <a href="https://lucaborghese.it" class="font-semibold text-accent-300 hover:text-white" rel="noopener" target="_blank">lucaborghese.it</a></p>
+                            @if (config('demo.waitlist.enabled'))
+                                <p class="mt-3 text-sm leading-relaxed text-slate-300">{{ __('Ti serve qualcosa di diverso?') }} <a href="#su-misura" class="font-semibold text-accent-300 hover:text-white">{{ __('Più sotto puoi chiedermi un gestionale su misura.') }}</a></p>
+                            @endif
                         </div>
                         <div class="flex flex-col gap-3 rounded-2xl bg-white/5 p-6 ring-1 ring-white/15">
                             @if (Route::has('register'))

@@ -40,8 +40,8 @@
 
             <div class="mt-8 flex flex-col gap-8 text-[15px] leading-relaxed text-slate-700">
                 <section>
-                    <h2 class="font-display text-xl font-semibold text-night">1. {{ __('Un servizio in anteprima') }}</h2>
-                    <p class="mt-2">{{ __(':brand è in anteprima: puoi provarlo gratis per :days giorni, senza abbonamenti né pagamenti. Poiché non è ancora la versione definitiva, ti chiediamo di inserire solo dati di esempio, in particolare per clienti, sedi e dipendenti.', ['brand' => $brand, 'days' => $trialDays]) }}</p>
+                    <h2 class="font-display text-xl font-semibold text-night">1. {{ __('Una versione di prova') }}</h2>
+                    <p class="mt-2">{{ __(':brand è una versione di prova, pubblicata come esempio di gestionale sviluppato su misura: puoi provarlo gratis per :days giorni, senza abbonamenti né pagamenti. Ti chiediamo di inserire solo dati di esempio, in particolare per clienti, sedi e dipendenti.', ['brand' => $brand, 'days' => $trialDays]) }}</p>
                 </section>
 
                 <section>
@@ -59,7 +59,7 @@
                             <li>{{ __('Richieste di sviluppo su misura: l\'indirizzo email che inserisci, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato, come prova del consenso.') }}</li>
                         @endif
                         @if ($trialList)
-                            <li>{{ __('Aggiornamenti via email, se alla registrazione spunti la casella facoltativa: l\'email del titolare, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato.') }}</li>
+                            <li>{{ __('Email sullo sviluppo su misura, se alla registrazione spunti la casella facoltativa: l\'email del titolare, con data, ora e indirizzo IP della richiesta e la versione del testo di consenso mostrato.') }}</li>
                         @endif
                     </ul>
                 </section>
@@ -70,7 +70,7 @@
                         <li>{{ __('Permetterti di usare la prova di :brand che hai richiesto registrandoti (art. 6, par. 1, lett. b del GDPR).', ['brand' => $brand]) }}</li>
                         <li>{{ __('Proteggere il servizio da abusi e accessi non autorizzati (legittimo interesse, art. 6, par. 1, lett. f).') }}</li>
                         @if ($trialList)
-                            <li>{{ __('Se alla registrazione scegli di riceverli, inviarti consigli per usare :brand, le novità e le condizioni riservate per la versione completa (consenso, art. 6, par. 1, lett. a). Il consenso è facoltativo, non condiziona la prova e puoi revocarlo in qualsiasi momento con il link presente in ogni email.', ['brand' => $brand]) }}</li>
+                            <li>{{ __('Se alla registrazione scegli di riceverle, inviarti via email idee ed esempi sullo sviluppo di gestionali su misura e la proposta di un primo confronto gratuito (consenso, art. 6, par. 1, lett. a). Il consenso è facoltativo, non condiziona la prova e puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>
                         @endif
                         @if ($waitlist)
                             <li>{{ __('Se chiedi di essere ricontattato per uno sviluppo su misura, ricontattarti via email e inviarti informazioni su questo servizio (consenso, art. 6, par. 1, lett. a). Puoi revocarlo in qualsiasi momento con il link presente in ogni email.') }}</li>

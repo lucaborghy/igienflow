@@ -142,7 +142,7 @@ test('the login page shows the demo accounts only in demo mode', function () {
         ->assertSee('Prova subito con un accesso demo')
         ->assertSee('password-pubblica')
         ->assertSee('Capo squadra')
-        ->assertSee('Igienflow è in anteprima');
+        ->assertSee('Versione di prova');
 });
 
 test('the demo banner links to the waitlist only when it is configured', function () {

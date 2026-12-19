@@ -65,7 +65,7 @@ return [
         'redirect_url' => env('BREVO_TRIAL_REDIRECT_URL'),
         'source' => 'igienflow-registrazione',
         // Cambiala ogni volta che modifichi il testo della casella di consenso, e conserva ogni versione.
-        'consent_version' => '2026-12',
+        'consent_version' => '2026-12-19',
         'save_ip' => true,
     ],
 
