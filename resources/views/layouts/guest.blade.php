@@ -17,6 +17,7 @@
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600|space-grotesk:500,600,700&display=swap" rel="stylesheet" />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
+        <script defer src="https://lucaborghese.it/analytics/a.js" data-endpoint="https://lucaborghese.it/analytics/collect.php"></script>
     </head>
     <body class="bg-canvas font-sans text-night antialiased">
         <x-demo-banner />
